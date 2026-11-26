@@ -7,12 +7,22 @@ import {
   INSE_DESCRICOES,
   TRANSPORTE_DESCRICOES,
 } from '../ml/dataset';
-import { ModelMetrics, RiskLevel, StudentEvaluation } from '../ml/types';
+import {
+  EqualGroupId,
+  EqualGroupSummary,
+  ModelMetrics,
+  RiskLevel,
+  StudentEvaluation,
+} from '../ml/types';
 
 interface RiskRosterViewProps {
   evaluations: StudentEvaluation[];
+  groups: EqualGroupSummary[];
   metrics: ModelMetrics;
   selectedId: string;
+  groupFilter: 'Todos' | EqualGroupId;
+  appliedGroupIds: Record<EqualGroupId, boolean>;
+  onGroupFilterChange: (group: 'Todos' | EqualGroupId) => void;
   onSelectId: (id: string) => void;
   onNavigateToAdd: () => void;
   onNavigateToPolicies: () => void;
@@ -46,8 +56,12 @@ function getRiskBarColor(level: RiskLevel): string {
 
 export const RiskRosterView: React.FC<RiskRosterViewProps> = ({
   evaluations,
+  groups,
   metrics,
   selectedId,
+  groupFilter,
+  appliedGroupIds,
+  onGroupFilterChange,
   onSelectId,
   onNavigateToAdd,
   onNavigateToPolicies,
@@ -77,6 +91,7 @@ export const RiskRosterView: React.FC<RiskRosterViewProps> = ({
   const filteredList = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return evaluations.filter((s) => {
+      if (groupFilter !== 'Todos' && s.grupoId !== groupFilter) return false;
       if (filter !== 'Todos' && s.nivelRisco !== filter) return false;
       if (shiftFilter === 'Noturno' && s.Turno_Noturno !== 1) return false;
       if (shiftFilter === 'Diurno' && s.Turno_Noturno !== 0) return false;
@@ -86,13 +101,15 @@ export const RiskRosterView: React.FC<RiskRosterViewProps> = ({
         q &&
         !s.ID_Aluno.toLowerCase().includes(q) &&
         !s.motivoPrincipal.toLowerCase().includes(q) &&
-        !s.Serie_Etapa.toLowerCase().includes(q)
+        !s.Serie_Etapa.toLowerCase().includes(q) &&
+        !s.grupoNome.toLowerCase().includes(q) &&
+        !s.grupoId.toLowerCase().includes(q)
       ) {
         return false;
       }
       return true;
     });
-  }, [evaluations, filter, shiftFilter, onlyInseCritical, onlyDistortion, searchQuery]);
+  }, [evaluations, groupFilter, filter, shiftFilter, onlyInseCritical, onlyDistortion, searchQuery]);
 
   const activeStudent = useMemo(() => {
     return (
@@ -219,8 +236,29 @@ export const RiskRosterView: React.FC<RiskRosterViewProps> = ({
               </div>
             </div>
 
-            {/* Social INEP Subfilters */}
+            {/* Social INEP & Equal Group Subfilters */}
             <div className="flex flex-wrap items-center gap-4 text-xs text-slate-700">
+              <div className="flex items-center gap-2">
+                <label htmlFor="group-filter" className="text-slate-500">
+                  Grupo Igual:
+                </label>
+                <select
+                  id="group-filter"
+                  value={groupFilter}
+                  onChange={(e) =>
+                    onGroupFilterChange(e.target.value as 'Todos' | EqualGroupId)
+                  }
+                  className="px-2 py-1 text-xs bg-white border border-slate-200 rounded text-slate-800 max-w-[230px]"
+                >
+                  <option value="Todos">Todos os 4 grupos ({evaluations.length})</option>
+                  {groups.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.nome} ({g.count})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <div className="flex items-center gap-2">
                 <label htmlFor="shift-filter" className="text-slate-500">
                   Turno:
@@ -283,6 +321,7 @@ export const RiskRosterView: React.FC<RiskRosterViewProps> = ({
                 <thead className="bg-slate-50 border-b border-slate-200 sticky top-0 z-10">
                   <tr className="text-xs font-medium text-slate-500">
                     <th className="py-2.5 px-4 whitespace-nowrap">ID / Série</th>
+                    <th className="py-2.5 px-3 whitespace-nowrap">Grupo</th>
                     <th className="py-2.5 px-3 whitespace-nowrap">Risco</th>
                     <th className="py-2.5 px-3 text-right whitespace-nowrap">Prob.</th>
                     <th className="py-2.5 px-3 text-right whitespace-nowrap">Distorção</th>
@@ -294,6 +333,7 @@ export const RiskRosterView: React.FC<RiskRosterViewProps> = ({
                 <tbody className="divide-y divide-slate-100 text-xs">
                   {filteredList.map((student) => {
                     const isSelected = activeStudent?.ID_Aluno === student.ID_Aluno;
+                    const groupApplied = Boolean(appliedGroupIds[student.grupoId]);
                     return (
                       <tr
                         key={student.ID_Aluno}
@@ -315,6 +355,18 @@ export const RiskRosterView: React.FC<RiskRosterViewProps> = ({
                             {student.Serie_Etapa}
                           </span>
                         </td>
+                        <td className="py-2.5 px-3 whitespace-nowrap">
+                          <span className="font-mono font-semibold text-slate-800 block">
+                            {student.grupoId}
+                          </span>
+                          <span
+                            className={`text-[11px] ${
+                              groupApplied ? 'text-emerald-700' : 'text-slate-500'
+                            }`}
+                          >
+                            {groupApplied ? 'Decisão IA' : 'Em análise'}
+                          </span>
+                        </td>
                         <td
                           className={`py-2.5 px-3 whitespace-nowrap ${getRiskTextColor(
                             student.nivelRisco
@@ -334,7 +386,7 @@ export const RiskRosterView: React.FC<RiskRosterViewProps> = ({
                         <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-700 whitespace-nowrap">
                           Nív. {student.INSE_Nivel}
                         </td>
-                        <td className="py-2.5 px-4 text-slate-800 max-w-[190px] truncate">
+                        <td className="py-2.5 px-4 text-slate-800 max-w-[180px] truncate">
                           {student.motivoPrincipal}
                         </td>
                       </tr>
@@ -356,7 +408,22 @@ export const RiskRosterView: React.FC<RiskRosterViewProps> = ({
                     {activeStudent.ID_Aluno} · {activeStudent.Serie_Etapa} ·{' '}
                     {activeStudent.Idade} anos · Origem {activeStudent.categoriaFatorCritico}
                   </p>
-                  <h2 className="mt-1 text-lg font-semibold text-slate-900">
+                  <p className="mt-1 text-xs font-medium text-slate-700">
+                    {activeStudent.grupoNome}{' '}
+                    <span className="text-slate-400 mx-1">·</span>{' '}
+                    <span
+                      className={
+                        appliedGroupIds[activeStudent.grupoId]
+                          ? 'text-emerald-700 font-semibold'
+                          : 'text-amber-700 font-medium'
+                      }
+                    >
+                      {appliedGroupIds[activeStudent.grupoId]
+                        ? 'Decisão aplicada automaticamente pela IA'
+                        : 'Processando decisão da IA'}
+                    </span>
+                  </p>
+                  <h2 className="mt-1.5 text-lg font-semibold text-slate-900">
                     <span className={getRiskTextColor(activeStudent.nivelRisco)}>
                       {activeStudent.nivelRisco}
                     </span>

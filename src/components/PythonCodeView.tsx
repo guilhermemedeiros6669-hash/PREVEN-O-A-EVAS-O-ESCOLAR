@@ -40,18 +40,17 @@ export const PythonCodeView: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Colab Instructions */}
+      {/* Colab & ngrok Instructions */}
       <section className="bg-white border border-slate-200 rounded-lg p-6">
         <div className="pb-4 border-b border-slate-200">
           <h2 className="text-base font-semibold text-slate-900">
-            Arquitetura Modular em Python (4 Módulos) & Google Colab
+            Publicação com URL Pública via ngrok (Colab ou Local)
           </h2>
           <p className="mt-1 text-xs text-slate-500">
-            O projeto foi dividido em 4 arquivos limpos para manutenção profissional: ingestão
-            INEP (<span className="font-mono">data_inep.py</span>), Random Forest (
-            <span className="font-mono">modelo_rf.py</span>), plano preventivo (
-            <span className="font-mono">plano_intervencao.py</span>) e dashboard (
-            <span className="font-mono">app.py</span>).
+            O launcher <span className="font-mono">run_ngrok.py</span> substitui o acesso via{' '}
+            <span className="font-mono">localhost</span>, abrindo o Streamlit em{' '}
+            <span className="font-mono">0.0.0.0:8501</span> e gerando uma URL HTTPS pública pelo
+            ngrok.
           </p>
         </div>
 
@@ -59,20 +58,20 @@ export const PythonCodeView: React.FC = () => {
           {[
             {
               key: 'c1',
-              title: '01. Instalar Bibliotecas',
-              desc: 'Instala Streamlit, Pandas, Scikit-Learn e NumPy no ambiente Colab.',
+              title: '01. Instalar Dependências',
+              desc: 'Instala Streamlit, Pandas, Scikit-Learn, NumPy e pyngrok.',
               code: COLAB_CELL_1,
             },
             {
               key: 'c2',
-              title: '02. Criar os 4 Módulos',
-              desc: 'Salve cada arquivo abaixo na pasta raiz do Colab usando %%writefile.',
+              title: '02. Preparar os Módulos',
+              desc: 'Suba os arquivos Python da aba abaixo (incluindo run_ngrok.py).',
               code: COLAB_CELL_2,
             },
             {
               key: 'c3',
-              title: '03. Publicar Streamlit',
-              desc: 'Copie o IP retornado por wget e informe como senha no localtunnel.',
+              title: '03. Gerar URL Pública ngrok',
+              desc: 'Defina seu NGROK_AUTHTOKEN e execute run_ngrok.py para obter a URL HTTPS.',
               code: COLAB_CELL_3,
             },
           ].map((step) => (

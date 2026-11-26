@@ -1,5 +1,7 @@
 import { createRng, FEATURE_CATEGORIES, FEATURE_LABELS, FEATURES } from './dataset';
+import { EQUAL_GROUP_DEFINITIONS } from './equalGroups';
 import {
+  EqualGroupId,
   FeatureKey,
   GlobalFeatureImportance,
   InterventionPlan,
@@ -501,6 +503,22 @@ export function trainAndEvaluatePipeline(
   return { model, metrics, evaluations };
 }
 
+function inferInitialGroup(
+  fatorCritico: FeatureKey,
+  nivelRisco: RiskLevel
+): EqualGroupId {
+  if (nivelRisco === 'Baixo Risco') return 'G4';
+  if (fatorCritico === 'INSE_Nivel' || fatorCritico === 'Turno_Noturno') return 'G1';
+  if (
+    fatorCritico === 'Barreira_Transporte' ||
+    fatorCritico === 'Faltas_Consecutivas' ||
+    fatorCritico === 'Frequencia_Pct'
+  ) {
+    return 'G2';
+  }
+  return 'G3';
+}
+
 export function evaluateSingleStudent(
   student: StudentRecord,
   model: RandomForestDropoutModel,
@@ -512,6 +530,7 @@ export function evaluateSingleStudent(
     fatorCritico,
     student
   );
+  const grupoId = inferInitialGroup(fatorCritico, nivelRisco);
 
   return {
     ...student,
@@ -523,6 +542,8 @@ export function evaluateSingleStudent(
     motivoPrincipal: FEATURE_LABELS[fatorCritico],
     contribuicoesPct,
     planoIntervencao,
+    grupoId,
+    grupoNome: EQUAL_GROUP_DEFINITIONS[grupoId].nome,
     isManual,
   };
 }

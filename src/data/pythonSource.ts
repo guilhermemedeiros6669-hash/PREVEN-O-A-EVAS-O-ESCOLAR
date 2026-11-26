@@ -454,6 +454,7 @@ from data_inep import (
     gerar_microdados_inep_simulados,
     preparar_csv_inep,
 )
+from grupos_ia import atribuir_grupos_iguais, executar_automacao_gemini
 from modelo_rf import treinar_random_forest
 from plano_intervencao import gerar_painel_avaliacoes
 
@@ -462,20 +463,21 @@ from plano_intervencao import gerar_painel_avaliacoes
 def executar_pipeline(df_base: pd.DataFrame):
     resultado_treino = treinar_random_forest(df_base)
     df_avaliado = gerar_painel_avaliacoes(df_base, resultado_treino["modelo"])
-    return resultado_treino, df_avaliado
+    df_agrupado, resumos_grupos = atribuir_grupos_iguais(df_avaliado)
+    return resultado_treino, df_agrupado, resumos_grupos
 
 
 def main():
     st.set_page_config(
-        page_title="Alerta Precoce INEP — Combate à Evasão Escolar",
+        page_title="Sentinela Escolar — Combate à Evasão (INEP + IA)",
         layout="wide",
     )
 
-    st.title("Sistema Preditivo de Combate à Evasão Escolar (Padrão INEP)")
+    st.title("Sentinela Escolar — Grupos Iguais, Random Forest & Automação IA")
     st.markdown(
-        "Modelo **Random Forest** integrando variáveis sociais dos microdados do INEP "
-        "(**Distorção Idade-Série**, **Turno Noturno**, **INSE** e **Transporte Escolar**) "
-        "com **Plano de Intervenção Preventiva Personalizado**."
+        "Os estudantes são divididos em **4 grupos de tamanho igual** conforme sua necessidade "
+        "dominante (**Distorção Idade-Série**, **Turno Noturno**, **INSE** e **Transporte Escolar**), "
+        "com relatórios, alertas e ações aplicadas via IA (Gemini)."
     )
 
     with st.sidebar:
@@ -486,11 +488,31 @@ def main():
         else:
             df_dados = gerar_microdados_inep_simulados(n_alunos=260, seed=42)
 
-    treino, df_avaliado = executar_pipeline(df_dados)
+    treino, df_avaliado, resumos_grupos = executar_pipeline(df_dados)
     metricas = treino["metricas"]
+
+    if "acoes_aplicadas" not in st.session_state:
+        st.session_state["acoes_aplicadas"] = {}
+    if "resultado_ia" not in st.session_state:
+        st.session_state["resultado_ia"] = None
+    if "erro_ia" not in st.session_state:
+        st.session_state["erro_ia"] = None
+
+    if st.session_state["resultado_ia"] is None and st.session_state["erro_ia"] is None:
+        try:
+            with st.spinner("IA tomando decisões autônomas por grupo e gerando relatórios..."):
+                res_auto = executar_automacao_gemini(resumos_grupos, df_avaliado)
+                st.session_state["resultado_ia"] = res_auto
+                for ac in res_auto.get("acoesPorGrupo", []):
+                    gid = ac.get("grupoId")
+                    if gid:
+                        st.session_state["acoes_aplicadas"][gid] = ac
+        except Exception as exc:
+            st.session_state["erro_ia"] = str(exc)
 
     with st.sidebar:
         st.header("Filtros do Painel")
+        filtro_grupo = st.selectbox("Grupo Igual", ["Todos", "G1", "G2", "G3", "G4"])
         filtro_risco = st.multiselect(
             "Nível de Risco",
             ["Alto Risco", "Risco Médio", "Baixo Risco"],
@@ -501,6 +523,8 @@ def main():
         apenas_distorcao = st.checkbox("Apenas Distorção Idade-Série (>= 2 anos)")
 
     df_filtrado = df_avaliado.copy()
+    if filtro_grupo != "Todos":
+        df_filtrado = df_filtrado[df_filtrado["Grupo_ID"] == filtro_grupo]
     if filtro_risco:
         df_filtrado = df_filtrado[df_filtrado["Nivel_Risco"].isin(filtro_risco)]
     if filtro_turno == "Apenas Noturno":
@@ -513,22 +537,73 @@ def main():
         df_filtrado = df_filtrado[df_filtrado["Distorcao_Idade_Serie"] >= 2]
 
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Alunos Filtrados", len(df_filtrado))
+    c1.metric("Divisão dos Grupos", " / ".join(str(g["count"]) for g in resumos_grupos))
     c2.metric("Alto Risco (>= 65%)", int((df_avaliado["Nivel_Risco"] == "Alto Risco").sum()))
     c3.metric("Peso das Variáveis Sociais", f"{treino['peso_social_total_pct']:.1f}%")
     c4.metric("Acurácia Random Forest", f"{metricas['accuracy'] * 100:.1f}%")
 
-    aba_painel, aba_plano, aba_pesos = st.tabs(
+    if st.session_state["erro_ia"]:
+        st.error(f"Erro no ciclo autônomo Gemini: {st.session_state['erro_ia']}")
+
+    aba_grupos, aba_ia, aba_painel, aba_plano, aba_pesos = st.tabs(
         [
+            "Grupos Iguais & Decisões IA",
+            "Relatórios e Alertas (IA)",
             "Alunos em Risco",
-            "Plano de Intervenção Personalizado",
-            "Peso Preditivo das Variáveis Sociais",
+            "Plano Individual",
+            "Peso Preditivo INEP",
         ]
     )
+
+    with aba_grupos:
+        st.subheader("4 Grupos de Tamanho Igual — Decisões Autônomas Aplicadas pela IA")
+        if st.session_state["resultado_ia"]:
+            st.info(st.session_state["resultado_ia"].get("resumoDecisoesAutonomas", ""))
+        cols = st.columns(2)
+        for i, grupo in enumerate(resumos_grupos):
+            gid = grupo["grupoId"]
+            decisao_ia = st.session_state["acoes_aplicadas"].get(gid)
+            with cols[i % 2]:
+                with st.container(border=True):
+                    st.markdown(f"### {grupo['nome']}")
+                    st.caption(
+                        f"{grupo['count']} alunos | Risco médio: {grupo['avg_risk_pct']}% | Prazo: {grupo['prazo']}"
+                    )
+                    st.write(f"**Necessidade:** {grupo['necessidade']}")
+                    if decisao_ia:
+                        st.success(
+                            f"Decisão aplicada automaticamente pela IA: "
+                            f"{decisao_ia.get('decisaoAutonoma', grupo['acao_base'])}"
+                        )
+                        st.write(f"**Política Pública:** {decisao_ia.get('politicaPublicaAcionar', grupo['politica_chave'])}")
+                    else:
+                        st.write(f"**Ação para o Grupo:** {grupo['acao_base']}")
+                        st.write(f"**Políticas Públicas:** {grupo['politica_chave']}")
+
+    with aba_ia:
+        st.subheader("Automação Completa com IA (Análise, Alertas e Relatório)")
+        if st.button("Atualizar Ciclo Autônomo"):
+            st.session_state["resultado_ia"] = None
+            st.session_state["erro_ia"] = None
+            st.rerun()
+
+        res_ia = st.session_state["resultado_ia"]
+        if res_ia:
+            st.info(res_ia.get("analiseGeral", ""))
+            st.markdown("#### Alertas Automáticos e Decisões Tomadas")
+            for alerta in res_ia.get("alertas", []):
+                st.warning(
+                    f"[{alerta.get('severidade')} · {alerta.get('grupoId')}] "
+                    f"**{alerta.get('titulo')}** — Decisão IA: {alerta.get('decisaoTomada', alerta.get('acaoImediata'))} "
+                    f"(Protocolo: {alerta.get('protocoloAcionado', '-')} | Prazo: {alerta.get('prazo')})"
+                )
+            st.markdown("#### Relatório Executivo")
+            st.markdown(res_ia.get("relatorioExecutivo", ""))
 
     with aba_painel:
         colunas = [
             "ID_Aluno",
+            "Grupo_ID",
             "Serie_Etapa",
             "Nivel_Risco",
             "Risco_Evasao_Pct",
@@ -536,7 +611,6 @@ def main():
             "Turno_Noturno",
             "INSE_Nivel",
             "Barreira_Transporte",
-            "Origem_Fator",
             "Motivo_Principal",
         ]
         st.dataframe(df_filtrado[colunas], use_container_width=True, hide_index=True)
@@ -553,7 +627,7 @@ def main():
         col_esq, col_dir = st.columns([1.15, 1])
         with col_esq:
             st.subheader(
-                f"{aluno['ID_Aluno']} ({aluno['Serie_Etapa']}) — {aluno['Nivel_Risco']} ({aluno['Risco_Evasao_Pct']:.1f}%)"
+                f"{aluno['ID_Aluno']} ({aluno['Grupo_ID']}) — {aluno['Nivel_Risco']} ({aluno['Risco_Evasao_Pct']:.1f}%)"
             )
             st.markdown(f"**Fator Crítico Principal:** {aluno['Motivo_Principal']} ({aluno['Origem_Fator']})")
             st.info(f"**Objetivo do Plano:** {aluno['Plano_Objetivo']}")
@@ -581,16 +655,171 @@ if __name__ == "__main__":
     main()
 `,
   },
+  {
+    id: 'grupos_ia',
+    filename: 'grupos_ia.py',
+    role: 'Agrupamento balanceado em 4 grupos iguais por necessidade e automação de análise, alertas e relatórios com Gemini.',
+    content: `"""
+grupos_ia.py
+Divisão balanceada em 4 grupos de tamanho igual por necessidade dominante e
+automação com IA (Google Gemini) para análise, alertas e relatórios.
+"""
+
+import json
+import os
+import pandas as pd
+
+
+def atribuir_grupos_iguais(df_avaliado: pd.DataFrame):
+    df = df_avaliado.copy().reset_index(drop=True)
+    total = len(df)
+    gids = ["G1", "G2", "G3", "G4"]
+    base, resto = total // 4, total % 4
+    capacidades = {
+        "G1": base + (1 if resto > 0 else 0),
+        "G2": base + (1 if resto > 1 else 0),
+        "G3": base + (1 if resto > 2 else 0),
+        "G4": base,
+    }
+    # Alocação balanceada preservando a maior necessidade de cada aluno
+    # (versão completa disponível na pasta python_inep_evasao/grupos_ia.py)
+    contagem = {g: 0 for g in gids}
+    grupos = []
+    for _, row in df.iterrows():
+        scores = {
+            "G1": (3 - int(row["INSE_Nivel"]) if row["INSE_Nivel"] <= 2 else 0) + int(row["Turno_Noturno"]) * 1.6,
+            "G2": int(row["Barreira_Transporte"]) * 1.4 + min(1.0, row["Faltas_Consecutivas"] / 8.0) * 1.4,
+            "G3": min(1.5, row["Distorcao_Idade_Serie"] / 2.0) * 1.3 + max(0.0, (6.5 - row["Media_Notas"]) / 3.0),
+            "G4": max(0.0, 1.0 - row["Risco_Evasao_Pct"] / 100.0) * 3.0,
+        }
+        for g in sorted(gids, key=lambda x: scores[x], reverse=True):
+            if contagem[g] < capacidades[g]:
+                contagem[g] += 1
+                grupos.append(g)
+                break
+    df["Grupo_ID"] = grupos
+    return df, [{"grupoId": g, "count": int((df["Grupo_ID"] == g).sum())} for g in gids]
+
+
+def executar_automacao_gemini(resumos_grupos, df_avaliado):
+    api_key = os.environ.get("GEMINI_API_KEY")
+    if not api_key:
+        raise RuntimeError("Defina GEMINI_API_KEY no ambiente.")
+    from google import genai
+    from google.genai import types
+    client = genai.Client(api_key=api_key)
+    prompt = f"Analise os grupos {json.dumps(resumos_grupos, ensure_ascii=False)} e gere JSON com analiseGeral, alertas e relatorioExecutivo."
+    resp = client.models.generate_content(
+        model="gemini-4-hydrogen",
+        contents=prompt,
+        config=types.GenerateContentConfig(response_mime_type="application/json"),
+    )
+    return json.loads(resp.text)
+`,
+  },
+  {
+    id: 'run_ngrok',
+    filename: 'run_ngrok.py',
+    role: 'Inicializador público via ngrok (pyngrok): sobe o Streamlit em 0.0.0.0:8501 e gera URL HTTPS compartilhável.',
+    content: `"""
+run_ngrok.py
+Inicializador público via ngrok para o sistema Streamlit de combate à evasão.
+Substitui o acesso restrito a localhost por uma URL HTTPS pública compartilhável.
+"""
+
+import os
+import subprocess
+import sys
+import time
+from pyngrok import conf, ngrok
+
+
+def iniciar_com_ngrok():
+    porta = int(os.environ.get("PORT", 8501))
+    token = os.environ.get("NGROK_AUTHTOKEN", "").strip()
+
+    if not token:
+        print(
+            "ERRO: Variável NGROK_AUTHTOKEN não definida.\\n"
+            "1. Crie uma conta gratuita em https://dashboard.ngrok.com/\\n"
+            "2. Copie seu Authtoken e execute no terminal antes de rodar este script:\\n"
+            "   - Windows (PowerShell): $env:NGROK_AUTHTOKEN='SEU_TOKEN'\\n"
+            "   - Linux/Mac/Colab:      export NGROK_AUTHTOKEN='SEU_TOKEN'"
+        )
+        sys.exit(1)
+
+    conf.get_default().auth_token = token
+
+    for tunel_ativo in ngrok.get_tunnels():
+        ngrok.disconnect(tunel_ativo.public_url)
+
+    caminho_app = os.path.join(os.path.dirname(os.path.abspath(__file__)), "app.py")
+    comando_streamlit = [
+        sys.executable,
+        "-m",
+        "streamlit",
+        "run",
+        caminho_app,
+        "--server.port",
+        str(porta),
+        "--server.address",
+        "0.0.0.0",
+        "--server.headless",
+        "true",
+        "--server.enableCORS",
+        "false",
+        "--server.enableXsrfProtection",
+        "false",
+    ]
+
+    processo = subprocess.Popen(comando_streamlit)
+    time.sleep(3)
+
+    tunel = ngrok.connect(addr=porta, proto="http")
+    print("=" * 72)
+    print("SISTEMA PUBLICADO COM SUCESSO VIA NGROK")
+    print(f"URL PÚBLICA: {tunel.public_url}")
+    print("Compartilhe esta URL com o professor ou equipe pedagógica.")
+    print("Pressione Ctrl+C no terminal para encerrar o servidor e o túnel.")
+    print("=" * 72)
+
+    try:
+        processo.wait()
+    except KeyboardInterrupt:
+        print("\\nEncerrando túnel ngrok e servidor Streamlit...")
+        ngrok.disconnect(tunel.public_url)
+        ngrok.kill()
+        processo.terminate()
+
+
+if __name__ == "__main__":
+    iniciar_com_ngrok()
+`,
+  },
+  {
+    id: 'requirements',
+    filename: 'requirements.txt',
+    role: 'Lista de dependências Python incluindo pyngrok e google-genai.',
+    content: `streamlit>=1.35.0
+pandas>=2.2.0
+scikit-learn>=1.5.0
+numpy>=1.26.0
+pyngrok>=7.2.0
+google-genai>=1.0.0
+`,
+  },
 ];
 
-export const COLAB_CELL_1 = `# Célula 1: Instalar dependências no Google Colab
-!pip install -q streamlit pandas scikit-learn numpy`;
+export const COLAB_CELL_1 = `# Célula 1: Instalar dependências (incluindo pyngrok e google-genai)
+!pip install -q streamlit pandas scikit-learn numpy pyngrok google-genai`;
 
-export const COLAB_CELL_2 = `# Célula 2: Salvar os 4 módulos no diretório atual do Colab
-# Use %%writefile data_inep.py, %%writefile modelo_rf.py,
-# %%writefile plano_intervencao.py e %%writefile app.py`;
+export const COLAB_CELL_2 = `# Célula 2: Salvar os módulos no Colab
+# Envie data_inep.py, modelo_rf.py, plano_intervencao.py, grupos_ia.py, app.py e run_ngrok.py
+# (ou crie cada um usando %%writefile nome_do_arquivo.py)`;
 
-export const COLAB_CELL_3 = `# Célula 3: Descobrir IP público (senha do túnel) e iniciar o dashboard
-!wget -q -O - ipv4.icanhazip.com
-!streamlit run app.py &>/content/logs.txt &
-!npx --yes localtunnel --port 8501`;
+export const COLAB_CELL_3 = `# Célula 3: Definir tokens e gerar a URL pública via ngrok
+import os
+os.environ["NGROK_AUTHTOKEN"] = "COLE_SEU_TOKEN_DO_NGROK_AQUI"
+os.environ["GEMINI_API_KEY"] = "COLE_SUA_CHAVE_GEMINI_AQUI"
+!python run_ngrok.py`;
+
