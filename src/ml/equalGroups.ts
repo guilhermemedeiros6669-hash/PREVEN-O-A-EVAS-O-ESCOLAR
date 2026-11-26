@@ -52,7 +52,17 @@ export const EQUAL_GROUP_DEFINITIONS: Record<EqualGroupId, GroupDefinition> = {
   },
 };
 
-function computeNeedAffinities(s: StudentEvaluation): Record<EqualGroupId, number> {
+function assignContextGroupId(
+  s: Omit<StudentEvaluation, 'grupoId' | 'grupoNome'>
+): EqualGroupId {
+  if (
+    s.nivelRisco === 'Baixo Risco' &&
+    s.Faltas_Consecutivas < 5 &&
+    s.Frequencia_Pct >= 75
+  ) {
+    return 'G4';
+  }
+
   const socialContrib =
     Math.max(0, s.contribuicoesPct.INSE_Nivel) + Math.max(0, s.contribuicoesPct.Turno_Noturno);
   const logisticaContrib =
@@ -65,36 +75,44 @@ function computeNeedAffinities(s: StudentEvaluation): Record<EqualGroupId, numbe
     Math.max(0, s.contribuicoesPct.Historico_Reprovacoes);
 
   const g1 =
-    (s.INSE_Nivel <= 2 ? (3 - s.INSE_Nivel) * 1.4 : 0) +
-    s.Turno_Noturno * 1.6 +
-    socialContrib * 0.08 +
-    s.probabilidadeRisco * 0.6;
+    (s.INSE_Nivel <= 2 ? (3 - s.INSE_Nivel) * 1.6 : 0) +
+    s.Turno_Noturno * 1.8 +
+    socialContrib * 0.1 +
+    (s.fatorCritico === 'INSE_Nivel' || s.fatorCritico === 'Turno_Noturno' ? 0.9 : 0);
 
   const g2 =
-    s.Barreira_Transporte * 1.4 +
-    Math.min(1, s.Faltas_Consecutivas / 8) * 1.4 +
-    Math.max(0, (82 - s.Frequencia_Pct) / 20) * 1.3 +
-    logisticaContrib * 0.08 +
-    s.probabilidadeRisco * 0.6;
+    s.Barreira_Transporte * 1.6 +
+    Math.min(1.5, s.Faltas_Consecutivas / 6) * 1.6 +
+    Math.max(0, (82 - s.Frequencia_Pct) / 18) * 1.5 +
+    logisticaContrib * 0.1 +
+    (s.fatorCritico === 'Barreira_Transporte' ||
+    s.fatorCritico === 'Faltas_Consecutivas' ||
+    s.fatorCritico === 'Frequencia_Pct'
+      ? 0.9
+      : 0);
 
   const g3 =
-    Math.min(1.5, s.Distorcao_Idade_Serie / 2) * 1.3 +
-    Math.min(1.5, s.Historico_Reprovacoes / 2) * 1.1 +
-    Math.max(0, (6.5 - s.Media_Notas) / 3) * 1.3 +
-    fluxoContrib * 0.08 +
-    s.probabilidadeRisco * 0.6;
+    Math.min(1.8, s.Distorcao_Idade_Serie / 2) * 1.6 +
+    Math.min(1.6, s.Historico_Reprovacoes / 2) * 1.3 +
+    Math.max(0, (6.5 - s.Media_Notas) / 2.5) * 1.5 +
+    fluxoContrib * 0.1 +
+    (s.fatorCritico === 'Distorcao_Idade_Serie' ||
+    s.fatorCritico === 'Historico_Reprovacoes' ||
+    s.fatorCritico === 'Media_Notas'
+      ? 0.9
+      : 0);
 
-  // Grupo 4 concentra menor risco ou casos estáveis para acompanhamento preventivo
-  const g4 = Math.max(0, 1 - s.probabilidadeRisco) * 3.2;
-
-  return { G1: g1, G2: g2, G3: g3, G4: g4 };
+  const scores: Record<'G1' | 'G2' | 'G3', number> = { G1: g1, G2: g2, G3: g3 };
+  const candidates: ('G1' | 'G2' | 'G3')[] = ['G1', 'G2', 'G3'];
+  candidates.sort((a, b) => scores[b] - scores[a]);
+  return candidates[0];
 }
 
 /**
- * Agrupa todos os estudantes em 4 grupos de tamanho igual (ex.: 65/65/65/65 para 260 alunos),
- * maximizando a aderência à necessidade predominante de cada estudante via atribuição por margem.
+ * Agrupa os estudantes por contextos iguais (homogeneidade de necessidade),
+ * permitindo quantidades diferentes de alunos em cada grupo conforme o perfil real da turma.
  */
-export function assignBalancedEqualGroups(
+export function assignContextGroups(
   evaluations: Omit<StudentEvaluation, 'grupoId' | 'grupoNome'>[]
 ): {
   groupedEvaluations: StudentEvaluation[];
@@ -103,53 +121,8 @@ export function assignBalancedEqualGroups(
   const total = evaluations.length;
   const groupIds: EqualGroupId[] = ['G1', 'G2', 'G3', 'G4'];
 
-  const baseSize = Math.floor(total / 4);
-  const remainder = total % 4;
-  const capacities: Record<EqualGroupId, number> = {
-    G1: baseSize + (remainder > 0 ? 1 : 0),
-    G2: baseSize + (remainder > 1 ? 1 : 0),
-    G3: baseSize + (remainder > 2 ? 1 : 0),
-    G4: baseSize,
-  };
-
-  const scored = evaluations.map((student, idx) => {
-    const tempEval = {
-      ...student,
-      grupoId: 'G4' as EqualGroupId,
-      grupoNome: EQUAL_GROUP_DEFINITIONS.G4.nome,
-    };
-    const affinities = computeNeedAffinities(tempEval);
-    const ranked = [...groupIds].sort((a, b) => affinities[b] - affinities[a]);
-    const margin = affinities[ranked[0]] - affinities[ranked[1]];
-    return {
-      idx,
-      student,
-      affinities,
-      ranked,
-      margin,
-    };
-  });
-
-  // Estudantes com preferência mais nítida são alocados primeiro para preservar pureza dos grupos iguais
-  scored.sort((a, b) => b.margin - a.margin);
-
-  const assignedCounts: Record<EqualGroupId, number> = { G1: 0, G2: 0, G3: 0, G4: 0 };
-  const studentGroupMap = new Map<number, EqualGroupId>();
-
-  for (const item of scored) {
-    let chosen: EqualGroupId = 'G4';
-    for (const candidate of item.ranked) {
-      if (assignedCounts[candidate] < capacities[candidate]) {
-        chosen = candidate;
-        break;
-      }
-    }
-    assignedCounts[chosen]++;
-    studentGroupMap.set(item.idx, chosen);
-  }
-
-  const groupedEvaluations: StudentEvaluation[] = evaluations.map((student, idx) => {
-    const gid = studentGroupMap.get(idx) ?? 'G4';
+  const groupedEvaluations: StudentEvaluation[] = evaluations.map((student) => {
+    const gid = assignContextGroupId(student);
     return {
       ...student,
       grupoId: gid,
@@ -168,13 +141,19 @@ export function assignBalancedEqualGroups(
       count,
       sharePct: total > 0 ? Math.round((count / total) * 1000) / 10 : 0,
       avgRiskPct:
-        Math.round((members.reduce((acc, s) => acc + s.riscoPct, 0) / denom) * 10) / 10,
+        count > 0
+          ? Math.round((members.reduce((acc, s) => acc + s.riscoPct, 0) / denom) * 10) / 10
+          : 0,
       highRiskCount: members.filter((s) => s.nivelRisco === 'Alto Risco').length,
       mediumRiskCount: members.filter((s) => s.nivelRisco === 'Risco Médio').length,
       avgFreqPct:
-        Math.round((members.reduce((acc, s) => acc + s.Frequencia_Pct, 0) / denom) * 10) / 10,
+        count > 0
+          ? Math.round((members.reduce((acc, s) => acc + s.Frequencia_Pct, 0) / denom) * 10) / 10
+          : 0,
       avgNota:
-        Math.round((members.reduce((acc, s) => acc + s.Media_Notas, 0) / denom) * 10) / 10,
+        count > 0
+          ? Math.round((members.reduce((acc, s) => acc + s.Media_Notas, 0) / denom) * 10) / 10
+          : 0,
       noturnoCount: members.filter((s) => s.Turno_Noturno === 1).length,
       inseCriticoCount: members.filter((s) => s.INSE_Nivel <= 2).length,
       transporteBarreiraCount: members.filter((s) => s.Barreira_Transporte >= 1).length,
@@ -190,3 +169,4 @@ export function assignBalancedEqualGroups(
     groupSummaries,
   };
 }
+

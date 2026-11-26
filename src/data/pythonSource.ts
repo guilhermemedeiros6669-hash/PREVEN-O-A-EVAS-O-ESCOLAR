@@ -454,7 +454,7 @@ from data_inep import (
     gerar_microdados_inep_simulados,
     preparar_csv_inep,
 )
-from grupos_ia import atribuir_grupos_iguais, executar_automacao_gemini
+from grupos_ia import atribuir_grupos_contexto, executar_automacao_gemini
 from modelo_rf import treinar_random_forest
 from plano_intervencao import gerar_painel_avaliacoes
 
@@ -463,7 +463,7 @@ from plano_intervencao import gerar_painel_avaliacoes
 def executar_pipeline(df_base: pd.DataFrame):
     resultado_treino = treinar_random_forest(df_base)
     df_avaliado = gerar_painel_avaliacoes(df_base, resultado_treino["modelo"])
-    df_agrupado, resumos_grupos = atribuir_grupos_iguais(df_avaliado)
+    df_agrupado, resumos_grupos = atribuir_grupos_contexto(df_avaliado)
     return resultado_treino, df_agrupado, resumos_grupos
 
 
@@ -473,11 +473,11 @@ def main():
         layout="wide",
     )
 
-    st.title("Sentinela Escolar — Grupos Iguais, Random Forest & Automação IA")
+    st.title("Sentinela Escolar — Contextos Iguais, Random Forest & Automação IA")
     st.markdown(
-        "Os estudantes são divididos em **4 grupos de tamanho igual** conforme sua necessidade "
-        "dominante (**Distorção Idade-Série**, **Turno Noturno**, **INSE** e **Transporte Escolar**), "
-        "com relatórios, alertas e ações aplicadas via IA (Gemini)."
+        "Os estudantes são agrupados pelo **mesmo contexto de necessidade** (com quantidades "
+        "variáveis conforme o perfil real da turma: **Distorção Idade-Série**, **Turno Noturno**, "
+        "**INSE** e **Transporte Escolar**), com decisões e relatórios autônomos via IA (Gemini)."
     )
 
     with st.sidebar:
@@ -512,7 +512,7 @@ def main():
 
     with st.sidebar:
         st.header("Filtros do Painel")
-        filtro_grupo = st.selectbox("Grupo Igual", ["Todos", "G1", "G2", "G3", "G4"])
+        filtro_grupo = st.selectbox("Contexto do Grupo", ["Todos", "G1", "G2", "G3", "G4"])
         filtro_risco = st.multiselect(
             "Nível de Risco",
             ["Alto Risco", "Risco Médio", "Baixo Risco"],
@@ -537,7 +537,7 @@ def main():
         df_filtrado = df_filtrado[df_filtrado["Distorcao_Idade_Serie"] >= 2]
 
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Divisão dos Grupos", " / ".join(str(g["count"]) for g in resumos_grupos))
+    c1.metric("Distribuição por Contexto", " / ".join(str(g["count"]) for g in resumos_grupos))
     c2.metric("Alto Risco (>= 65%)", int((df_avaliado["Nivel_Risco"] == "Alto Risco").sum()))
     c3.metric("Peso das Variáveis Sociais", f"{treino['peso_social_total_pct']:.1f}%")
     c4.metric("Acurácia Random Forest", f"{metricas['accuracy'] * 100:.1f}%")
@@ -547,7 +547,7 @@ def main():
 
     aba_grupos, aba_ia, aba_painel, aba_plano, aba_pesos = st.tabs(
         [
-            "Grupos Iguais & Decisões IA",
+            "Contextos & Decisões IA",
             "Relatórios e Alertas (IA)",
             "Alunos em Risco",
             "Plano Individual",
@@ -556,7 +556,7 @@ def main():
     )
 
     with aba_grupos:
-        st.subheader("4 Grupos de Tamanho Igual — Decisões Autônomas Aplicadas pela IA")
+        st.subheader("Grupos por Contextos Iguais — Decisões Autônomas Aplicadas pela IA")
         if st.session_state["resultado_ia"]:
             st.info(st.session_state["resultado_ia"].get("resumoDecisoesAutonomas", ""))
         cols = st.columns(2)
@@ -658,11 +658,11 @@ if __name__ == "__main__":
   {
     id: 'grupos_ia',
     filename: 'grupos_ia.py',
-    role: 'Agrupamento balanceado em 4 grupos iguais por necessidade e automação de análise, alertas e relatórios com Gemini.',
+    role: 'Agrupamento por contextos iguais (tamanho variável conforme a necessidade real) e automação autônoma com Gemini.',
     content: `"""
 grupos_ia.py
-Divisão balanceada em 4 grupos de tamanho igual por necessidade dominante e
-automação com IA (Google Gemini) para análise, alertas e relatórios.
+Agrupamento por contextos iguais (tamanho variável conforme a necessidade real) e
+automação autônoma com IA (Google Gemini) para análise, alertas e relatórios.
 """
 
 import json
@@ -670,33 +670,20 @@ import os
 import pandas as pd
 
 
-def atribuir_grupos_iguais(df_avaliado: pd.DataFrame):
+def atribuir_grupos_contexto(df_avaliado: pd.DataFrame):
     df = df_avaliado.copy().reset_index(drop=True)
-    total = len(df)
     gids = ["G1", "G2", "G3", "G4"]
-    base, resto = total // 4, total % 4
-    capacidades = {
-        "G1": base + (1 if resto > 0 else 0),
-        "G2": base + (1 if resto > 1 else 0),
-        "G3": base + (1 if resto > 2 else 0),
-        "G4": base,
-    }
-    # Alocação balanceada preservando a maior necessidade de cada aluno
-    # (versão completa disponível na pasta python_inep_evasao/grupos_ia.py)
-    contagem = {g: 0 for g in gids}
     grupos = []
     for _, row in df.iterrows():
+        if str(row.get("Nivel_Risco", "")) == "Baixo Risco" and int(row["Faltas_Consecutivas"]) < 5 and float(row["Frequencia_Pct"]) >= 75.0:
+            grupos.append("G4")
+            continue
         scores = {
-            "G1": (3 - int(row["INSE_Nivel"]) if row["INSE_Nivel"] <= 2 else 0) + int(row["Turno_Noturno"]) * 1.6,
-            "G2": int(row["Barreira_Transporte"]) * 1.4 + min(1.0, row["Faltas_Consecutivas"] / 8.0) * 1.4,
-            "G3": min(1.5, row["Distorcao_Idade_Serie"] / 2.0) * 1.3 + max(0.0, (6.5 - row["Media_Notas"]) / 3.0),
-            "G4": max(0.0, 1.0 - row["Risco_Evasao_Pct"] / 100.0) * 3.0,
+            "G1": (3 - int(row["INSE_Nivel"]) if row["INSE_Nivel"] <= 2 else 0) * 1.6 + int(row["Turno_Noturno"]) * 1.8,
+            "G2": int(row["Barreira_Transporte"]) * 1.6 + min(1.5, row["Faltas_Consecutivas"] / 6.0) * 1.6 + max(0.0, (82.0 - row["Frequencia_Pct"]) / 18.0) * 1.5,
+            "G3": min(1.8, row["Distorcao_Idade_Serie"] / 2.0) * 1.6 + max(0.0, (6.5 - row["Media_Notas"]) / 2.5) * 1.5,
         }
-        for g in sorted(gids, key=lambda x: scores[x], reverse=True):
-            if contagem[g] < capacidades[g]:
-                contagem[g] += 1
-                grupos.append(g)
-                break
+        grupos.append(max(scores, key=lambda k: scores[k]))
     df["Grupo_ID"] = grupos
     return df, [{"grupoId": g, "count": int((df["Grupo_ID"] == g).sum())} for g in gids]
 
@@ -708,7 +695,7 @@ def executar_automacao_gemini(resumos_grupos, df_avaliado):
     from google import genai
     from google.genai import types
     client = genai.Client(api_key=api_key)
-    prompt = f"Analise os grupos {json.dumps(resumos_grupos, ensure_ascii=False)} e gere JSON com analiseGeral, alertas e relatorioExecutivo."
+    prompt = f"Analise os grupos de contexto {json.dumps(resumos_grupos, ensure_ascii=False)} e gere JSON com analiseGeral, resumoDecisoesAutonomas, alertas, relatorioExecutivo e acoesPorGrupo."
     resp = client.models.generate_content(
         model="gemini-4-hydrogen",
         contents=prompt,

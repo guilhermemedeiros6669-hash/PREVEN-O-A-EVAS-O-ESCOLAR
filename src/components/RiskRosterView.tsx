@@ -240,7 +240,7 @@ export const RiskRosterView: React.FC<RiskRosterViewProps> = ({
             <div className="flex flex-wrap items-center gap-4 text-xs text-slate-700">
               <div className="flex items-center gap-2">
                 <label htmlFor="group-filter" className="text-slate-500">
-                  Grupo Igual:
+                  Contexto do Grupo:
                 </label>
                 <select
                   id="group-filter"
@@ -250,7 +250,7 @@ export const RiskRosterView: React.FC<RiskRosterViewProps> = ({
                   }
                   className="px-2 py-1 text-xs bg-white border border-slate-200 rounded text-slate-800 max-w-[230px]"
                 >
-                  <option value="Todos">Todos os 4 grupos ({evaluations.length})</option>
+                  <option value="Todos">Todos os contextos ({evaluations.length})</option>
                   {groups.map((g) => (
                     <option key={g.id} value={g.id}>
                       {g.nome} ({g.count})

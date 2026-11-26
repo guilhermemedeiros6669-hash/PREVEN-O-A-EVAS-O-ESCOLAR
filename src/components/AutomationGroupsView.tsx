@@ -100,13 +100,12 @@ export const AutomationGroupsView: React.FC<AutomationGroupsViewProps> = ({
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-200">
           <div>
             <h2 className="text-base font-semibold text-slate-900">
-              Decisão Autônoma com IA por Grupos Iguais (Zero Intervenção Humana)
+              Decisão Autônoma com IA por Contextos Iguais (Zero Intervenção Humana)
             </h2>
             <p className="mt-1 text-xs text-slate-500 max-w-3xl">
-              Todos os estudantes são divididos em <strong>4 grupos de tamanho igual</strong>. Sem
-              depender de aprovação manual, a IA analisa o risco, decide as políticas públicas
-              cabíveis, emite alertas, redige o relatório e gera automaticamente os ofícios de cada
-              grupo.
+              Os estudantes são agrupados pelo <strong>mesmo contexto de necessidade</strong>, com
+              quantidades variáveis de alunos em cada grupo conforme o perfil real da escola. Sem
+              aprovação manual, a IA decide as ações, aciona políticas públicas e emite os ofícios.
             </p>
           </div>
 
@@ -138,7 +137,7 @@ export const AutomationGroupsView: React.FC<AutomationGroupsViewProps> = ({
         {/* Status Metrics Strip */}
         <div className="mt-5 grid grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="p-4 bg-slate-50 border border-slate-200 rounded-md">
-            <span className="text-xs text-slate-500 block">Divisão dos Grupos</span>
+            <span className="text-xs text-slate-500 block">Distribuição por Contexto</span>
             <span className="mt-1 text-lg font-mono tabular-nums font-semibold text-slate-900 block">
               {groups.map((g) => g.count).join(' / ')} alunos
             </span>

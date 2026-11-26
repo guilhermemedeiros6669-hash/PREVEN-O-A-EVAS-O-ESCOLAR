@@ -1,7 +1,7 @@
 """
 app.py
 Dashboard em Streamlit para combate à evasão escolar com microdados do INEP,
-Random Forest, Grupos Iguais por Necessidade e Automação com IA (Gemini).
+Random Forest, Grupos por Contextos Iguais e Automação com IA (Gemini).
 """
 
 import pandas as pd
@@ -13,7 +13,7 @@ from data_inep import (
     gerar_microdados_inep_simulados,
     preparar_csv_inep,
 )
-from grupos_ia import atribuir_grupos_iguais, executar_automacao_gemini
+from grupos_ia import atribuir_grupos_contexto, executar_automacao_gemini
 from modelo_rf import treinar_random_forest
 from plano_intervencao import gerar_painel_avaliacoes
 
@@ -22,7 +22,7 @@ from plano_intervencao import gerar_painel_avaliacoes
 def executar_pipeline(df_base: pd.DataFrame):
     resultado_treino = treinar_random_forest(df_base)
     df_avaliado = gerar_painel_avaliacoes(df_base, resultado_treino["modelo"])
-    df_agrupado, resumos_grupos = atribuir_grupos_iguais(df_avaliado)
+    df_agrupado, resumos_grupos = atribuir_grupos_contexto(df_avaliado)
     return resultado_treino, df_agrupado, resumos_grupos
 
 
@@ -32,11 +32,11 @@ def main():
         layout="wide",
     )
 
-    st.title("Sentinela Escolar — Grupos Iguais, Random Forest & Automação IA")
+    st.title("Sentinela Escolar — Contextos Iguais, Random Forest & Automação IA")
     st.markdown(
-        "Os estudantes são divididos automaticamente em **4 grupos de tamanho igual** conforme "
-        "sua necessidade dominante (INEP: **Distorção Idade-Série**, **Turno Noturno**, **INSE** "
-        "e **Transporte Escolar**), com relatórios, alertas e ações aplicadas via IA (Gemini)."
+        "Os estudantes são agrupados automaticamente pelo **mesmo contexto de necessidade** "
+        "(com quantidades variáveis conforme o perfil real da turma: **Distorção Idade-Série**, "
+        "**Turno Noturno**, **INSE** e **Transporte Escolar**), com decisões e relatórios autônomos via IA (Gemini)."
     )
 
     with st.sidebar:
@@ -73,7 +73,7 @@ def main():
     with st.sidebar:
         st.header("Filtros do Painel")
         filtro_grupo = st.selectbox(
-            "Grupo Igual",
+            "Contexto do Grupo",
             ["Todos", "G1", "G2", "G3", "G4"],
         )
         filtro_risco = st.multiselect(
@@ -103,7 +103,7 @@ def main():
         df_filtrado = df_filtrado[df_filtrado["Distorcao_Idade_Serie"] >= 2]
 
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Divisão dos Grupos", " / ".join(str(g["count"]) for g in resumos_grupos))
+    c1.metric("Distribuição por Contexto", " / ".join(str(g["count"]) for g in resumos_grupos))
     c2.metric("Alto Risco (>= 65%)", int((df_avaliado["Nivel_Risco"] == "Alto Risco").sum()))
     c3.metric("Peso das Variáveis Sociais", f"{treino['peso_social_total_pct']:.1f}%")
     c4.metric("Acurácia Random Forest", f"{metricas['accuracy'] * 100:.1f}%")
@@ -113,7 +113,7 @@ def main():
 
     aba_grupos, aba_ia, aba_painel, aba_plano, aba_pesos = st.tabs(
         [
-            "Grupos Iguais & Decisões IA",
+            "Contextos & Decisões IA",
             "Relatórios e Alertas (IA)",
             "Alunos em Risco",
             "Plano Individual",
@@ -122,7 +122,7 @@ def main():
     )
 
     with aba_grupos:
-        st.subheader("4 Grupos de Tamanho Igual — Decisões Autônomas Aplicadas pela IA")
+        st.subheader("Grupos por Contextos Iguais — Decisões Autônomas Aplicadas pela IA")
         if st.session_state["resultado_ia"]:
             st.info(st.session_state["resultado_ia"].get("resumoDecisoesAutonomas", ""))
         cols = st.columns(2)

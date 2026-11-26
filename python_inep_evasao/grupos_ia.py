@@ -1,7 +1,7 @@
 """
 grupos_ia.py
-Divisão balanceada em 4 grupos de tamanho igual por necessidade dominante e
-automação com IA (Google Gemini) para análise, alertas, relatórios e ofícios.
+Agrupamento por contextos iguais (tamanho variável conforme a necessidade real) e
+automação autônoma com IA (Google Gemini) para análise, alertas, relatórios e ofícios.
 """
 
 import json
@@ -42,9 +42,16 @@ GRUPOS_DEFINICAO = {
 }
 
 
-def _calcular_afinidades(row: pd.Series) -> dict[str, float]:
+def _classificar_contexto_aluno(row: pd.Series) -> str:
+    nivel_risco = str(row.get("Nivel_Risco", ""))
+    faltas = int(row["Faltas_Consecutivas"])
+    freq = float(row["Frequencia_Pct"])
+
+    if nivel_risco == "Baixo Risco" and faltas < 5 and freq >= 75.0:
+        return "G4"
+
     contribs = row["Contribuicoes"]
-    prob = float(row["Risco_Evasao_Pct"]) / 100.0
+    motivo = str(row.get("Motivo_Principal", ""))
 
     social_c = max(0.0, contribs.get("INSE_Nivel", 0.0)) + max(
         0.0, contribs.get("Turno_Noturno", 0.0)
@@ -63,71 +70,46 @@ def _calcular_afinidades(row: pd.Series) -> dict[str, float]:
     inse = int(row["INSE_Nivel"])
     noturno = int(row["Turno_Noturno"])
     transporte = int(row["Barreira_Transporte"])
-    faltas = int(row["Faltas_Consecutivas"])
-    freq = float(row["Frequencia_Pct"])
     distorcao = int(row["Distorcao_Idade_Serie"])
     nota = float(row["Media_Notas"])
     reprov = int(row.get("Historico_Reprovacoes", 0))
 
-    g1 = ((3 - inse) * 1.4 if inse <= 2 else 0.0) + noturno * 1.6 + social_c * 0.08 + prob * 0.6
+    g1 = (
+        ((3 - inse) * 1.6 if inse <= 2 else 0.0)
+        + noturno * 1.8
+        + social_c * 0.1
+        + (0.9 if ("INSE" in motivo or "Noturno" in motivo) else 0.0)
+    )
     g2 = (
-        transporte * 1.4
-        + min(1.0, faltas / 8.0) * 1.4
-        + max(0.0, (82.0 - freq) / 20.0) * 1.3
-        + logistica_c * 0.08
-        + prob * 0.6
+        transporte * 1.6
+        + min(1.5, faltas / 6.0) * 1.6
+        + max(0.0, (82.0 - freq) / 18.0) * 1.5
+        + logistica_c * 0.1
+        + (0.9 if ("Transporte" in motivo or "Faltas" in motivo or "Frequência" in motivo) else 0.0)
     )
     g3 = (
-        min(1.5, distorcao / 2.0) * 1.3
-        + min(1.5, reprov / 2.0) * 1.1
-        + max(0.0, (6.5 - nota) / 3.0) * 1.3
-        + fluxo_c * 0.08
-        + prob * 0.6
+        min(1.8, distorcao / 2.0) * 1.6
+        + min(1.6, reprov / 2.0) * 1.3
+        + max(0.0, (6.5 - nota) / 2.5) * 1.5
+        + fluxo_c * 0.1
+        + (0.9 if ("Distorção" in motivo or "Reprova" in motivo or "Notas" in motivo) else 0.0)
     )
-    g4 = max(0.0, 1.0 - prob) * 3.2
-    return {"G1": g1, "G2": g2, "G3": g3, "G4": g4}
+
+    scores = {"G1": g1, "G2": g2, "G3": g3}
+    return max(scores, key=lambda k: scores[k])
 
 
-def atribuir_grupos_iguais(df_avaliado: pd.DataFrame) -> tuple[pd.DataFrame, list[dict[str, Any]]]:
+def atribuir_grupos_contexto(df_avaliado: pd.DataFrame) -> tuple[pd.DataFrame, list[dict[str, Any]]]:
     """
-    Distribui todos os estudantes em 4 grupos de tamanho igual (ex.: 65/65/65/65)
-    priorizando estudantes com maior margem de aderência à necessidade do grupo.
+    Agrupa os estudantes por contextos iguais (homogeneidade de necessidade),
+    permitindo quantidades diferentes de alunos em cada grupo conforme o perfil real.
     """
     df = df_avaliado.copy().reset_index(drop=True)
-    total = len(df)
     gids = ["G1", "G2", "G3", "G4"]
 
-    base = total // 4
-    resto = total % 4
-    capacidades = {
-        "G1": base + (1 if resto > 0 else 0),
-        "G2": base + (1 if resto > 1 else 0),
-        "G3": base + (1 if resto > 2 else 0),
-        "G4": base,
-    }
-
-    candidatos = []
-    for idx, row in df.iterrows():
-        af = _calcular_afinidades(row)
-        ranking = sorted(gids, key=lambda g: af[g], reverse=True)
-        margem = af[ranking[0]] - af[ranking[1]]
-        candidatos.append((idx, ranking, margem))
-
-    candidatos.sort(key=lambda x: x[2], reverse=True)
-    contagem = {g: 0 for g in gids}
-    mapa_grupo: dict[int, str] = {}
-
-    for idx, ranking, _ in candidatos:
-        escolhido = "G4"
-        for g in ranking:
-            if contagem[g] < capacidades[g]:
-                escolhido = g
-                break
-        contagem[escolhido] += 1
-        mapa_grupo[idx] = escolhido
-
-    df["Grupo_ID"] = [mapa_grupo[i] for i in range(total)]
-    df["Grupo_Nome"] = [GRUPOS_DEFINICAO[mapa_grupo[i]]["nome"] for i in range(total)]
+    grupos_atribuidos = [_classificar_contexto_aluno(row) for _, row in df.iterrows()]
+    df["Grupo_ID"] = grupos_atribuidos
+    df["Grupo_Nome"] = [GRUPOS_DEFINICAO[g]["nome"] for g in grupos_atribuidos]
 
     resumos = []
     for gid in gids:
@@ -157,7 +139,7 @@ def atribuir_grupos_iguais(df_avaliado: pd.DataFrame) -> tuple[pd.DataFrame, lis
 def executar_automacao_gemini(resumos_grupos: list[dict[str, Any]], df_avaliado: pd.DataFrame) -> dict[str, Any]:
     """
     Usa o SDK oficial google-genai com GEMINI_API_KEY (variável de ambiente)
-    para gerar análise executiva, alertas automáticos, relatório e ações por grupo.
+    para tomar decisões autônomas, gerar análise, alertas, relatório e ofícios.
     """
     api_key = os.environ.get("GEMINI_API_KEY")
     if not api_key:
@@ -185,7 +167,7 @@ def executar_automacao_gemini(resumos_grupos: list[dict[str, Any]], df_avaliado:
 
     prompt = f"""
 Você é um Agente Autônomo de Decisão Educacional. Tome decisões imediatas sem aguardar ação humana.
-Analise os 4 GRUPOS IGUAIS de estudantes e os casos mais críticos do INEP abaixo.
+Analise os 4 GRUPOS POR CONTEXTO IGUAL (quantidades diferentes de alunos por grupo conforme a demanda real) e os casos mais críticos do INEP abaixo.
 Grupos: {json.dumps(resumos_grupos, ensure_ascii=False)}
 Casos Críticos: {json.dumps(top_criticos, ensure_ascii=False)}
 

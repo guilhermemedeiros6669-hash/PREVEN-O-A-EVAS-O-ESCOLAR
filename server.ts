@@ -61,7 +61,7 @@ async function startServer() {
   const app = express();
   app.use(express.json({ limit: '2mb' }));
 
-  // Rota 1: Automação Completa com IA (Análise + Alertas + Relatório + Ações por Grupo Igual)
+  // Rota 1: Automação Completa com IA (Análise + Alertas + Relatório + Ações por Grupo de Contexto)
   app.post('/api/ai/automate', async (req, res) => {
     try {
       const { summaryMetrics, groups, topCriticalStudents } = req.body ?? {};
@@ -74,12 +74,12 @@ async function startServer() {
 
       const prompt = `
 Você é um Agente Autônomo de Decisão Educacional e Proteção Social (INEP/SEDUC/SUAS).
-Sua função NÃO é apenas sugerir, mas TOMAR DECISÕES OPERACIONAIS COMPLETAS AUTOMATICAMENTE, sem depender de aprovação ou ação humana prévia, a partir dos dados processados pelo Random Forest e dos 4 GRUPOS IGUAIS de estudantes.
+Sua função NÃO é apenas sugerir, mas TOMAR DECISÕES OPERACIONAIS COMPLETAS AUTOMATICAMENTE, sem depender de aprovação ou ação humana prévia, a partir dos dados processados pelo Random Forest e dos 4 GRUPOS POR CONTEXTO IGUAL (onde cada grupo reúne alunos com a mesma necessidade, podendo ter quantidades diferentes de estudantes).
 
 DADOS GERAIS DA ESCOLA:
 ${JSON.stringify(summaryMetrics, null, 2)}
 
-4 GRUPOS IGUAIS (COORTES BALANCEADAS POR NECESSIDADE):
+4 GRUPOS POR CONTEXTO IGUAL (QUANTIDADE VARIÁVEL CONFORME DEMANDA REAL):
 ${JSON.stringify(groups, null, 2)}
 
 AMOSTRA DOS CASOS MAIS CRÍTICOS:
@@ -87,10 +87,10 @@ ${JSON.stringify(topCriticalStudents ?? [], null, 2)}
 
 MISSÃO AUTÔNOMA (EXECUTE TUDO SEM AGUARDAR INTERAÇÃO HUMANA):
 1. analiseGeral: síntese executiva explicando como os fatores acadêmicos e os fatores sociais do INEP (Distorção Idade-Série, Turno Noturno, INSE e Transporte Escolar) determinam o risco atual.
-2. resumoDecisoesAutonomas: resumo direto das decisões que você já tomou e aplicou automaticamente nos 4 grupos e nos alunos críticos.
+2. resumoDecisoesAutonomas: resumo direto das decisões que você já tomou e aplicou automaticamente nos 4 grupos de contexto e nos alunos críticos.
 3. alertas: gere de 4 a 6 alertas automáticos priorizados, ligados explicitamente aos grupos (grupoId) e IDs de estudantes, especificando a decisão já tomada pela IA (decisaoTomada) e o protocolo público acionado automaticamente (protocoloAcionado, ex.: FICAI/Conselho Tutelar, CRAS/CadÚnico, PNATE, PNAE, Busca Ativa Escolar, Correção de Fluxo SEDUC).
 4. relatorioExecutivo: relatório pedagógico e intersetorial completo (em Markdown estruturado) registrando o diagnóstico e todas as decisões autônomas executadas.
-5. acoesPorGrupo: para CADA UM dos 4 grupos iguais (grupoId exatamente igual a G1, G2, G3, G4), tome a decisão autônoma adequada à necessidade do grupo, definindo prioridadeExecucao ("Imediata", "Curto Prazo" ou "Preventiva"), criterioDecisao, decisaoAutonoma, diagnosticoGrupo, acaoPrincipal, acaoPedagogica, politicaPublicaAcionar, checklistAcoes e o despachoAutomatico completo (tituloDocumento, destinatario, resumoNecessidade, corpoOficio formal pronto para protocolo e 4 passosExecucao).
+5. acoesPorGrupo: para CADA UM dos 4 grupos de contexto (grupoId exatamente igual a G1, G2, G3, G4), tome a decisão autônoma adequada ao contexto comum do grupo e ao seu volume real de alunos, definindo prioridadeExecucao ("Imediata", "Curto Prazo" ou "Preventiva"), criterioDecisao, decisaoAutonoma, diagnosticoGrupo, acaoPrincipal, acaoPedagogica, politicaPublicaAcionar, checklistAcoes e o despachoAutomatico completo (tituloDocumento, destinatario, resumoNecessidade, corpoOficio formal pronto para protocolo e 4 passosExecucao).
 
 Responda exclusivamente em Português do Brasil, com precisão técnica, empatia social e foco prático nas políticas públicas brasileiras.
       `.trim();
@@ -101,7 +101,7 @@ Responda exclusivamente em Português do Brasil, com precisão técnica, empatia
           contents: prompt,
           config: {
             systemInstruction:
-              'Você atua como agente autônomo de decisão educacional no Brasil. Tome decisões imediatas, objetivas e completas para os 4 grupos iguais e emita todos os ofícios e protocolos automaticamente, sem esperar ação humana.',
+              'Você atua como agente autônomo de decisão educacional no Brasil. Tome decisões imediatas, objetivas e completas para os 4 grupos de contexto homogêneo e emita todos os ofícios e protocolos automaticamente, sem esperar ação humana.',
             responseMimeType: 'application/json',
             responseSchema: {
               type: Type.OBJECT,
@@ -224,7 +224,7 @@ Responda exclusivamente em Português do Brasil, com precisão técnica, empatia
     }
   });
 
-  // Rota 2: Aplicar e Gerar Ofício / Plano Operacional Específico de um Grupo Igual
+  // Rota 2: Aplicar e Gerar Ofício / Plano Operacional Específico de um Grupo de Contexto
   app.post('/api/ai/dispatch-group', async (req, res) => {
     try {
       const { group, sampleStudents } = req.body ?? {};

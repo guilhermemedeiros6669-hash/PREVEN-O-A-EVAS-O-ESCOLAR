@@ -18,7 +18,7 @@ import { ReportsAlertsView } from './components/ReportsAlertsView';
 import { RiskRosterView } from './components/RiskRosterView';
 import { StudentEvaluatorView } from './components/StudentEvaluatorView';
 import { generateInepSimulatedStudents } from './ml/dataset';
-import { assignBalancedEqualGroups } from './ml/equalGroups';
+import { assignContextGroups } from './ml/equalGroups';
 import { evaluateSingleStudent, trainAndEvaluatePipeline } from './ml/randomForest';
 import {
   AiAutomationResult,
@@ -47,7 +47,7 @@ const NAV_ITEMS: { id: NavTab; label: string; icon: typeof LayoutDashboard }[] =
 ];
 
 const TAB_TITLES: Record<NavTab, string> = {
-  groups: 'Grupos Iguais & Automação Inteligente (IA)',
+  groups: 'Grupos por Contexto Igual & Decisão Autônoma (IA)',
   reports: 'Central de Alertas Automáticos e Relatórios',
   roster: 'Painel Individual de Risco INEP',
   evaluate: 'Simular / Avaliar Estudante',
@@ -102,7 +102,7 @@ export function App() {
   }, [manualStudents, pipeline]);
 
   const { groupedEvaluations, groupSummaries } = useMemo(
-    () => assignBalancedEqualGroups(rawEvaluations),
+    () => assignContextGroups(rawEvaluations),
     [rawEvaluations]
   );
 
@@ -445,7 +445,7 @@ export function App() {
         </nav>
 
         <div className="p-4 border-t border-slate-200 text-[11px] text-slate-500 leading-relaxed">
-          Automação IA · 4 grupos iguais balanceados por necessidade (INEP + Random Forest).
+          Automação IA · Grupos por contextos iguais (tamanho variável conforme a necessidade real).
         </div>
       </aside>
 

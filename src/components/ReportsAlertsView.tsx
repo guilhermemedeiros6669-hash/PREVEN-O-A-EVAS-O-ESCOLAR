@@ -91,8 +91,8 @@ export const ReportsAlertsView: React.FC<ReportsAlertsViewProps> = ({
             Central de Alertas Automáticos e Relatórios (IA Gemini)
           </h2>
           <p className="mt-1 text-xs text-slate-500">
-            Alertas priorizados por grupo igual e relatório institucional completo para Direção,
-            CRAS, SEDUC e Conselho Tutelar.
+            Alertas priorizados por contexto de necessidade e relatório institucional completo para
+            Direção, CRAS, SEDUC e Conselho Tutelar.
           </p>
         </div>
 
