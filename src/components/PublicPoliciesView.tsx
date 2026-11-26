@@ -110,42 +110,53 @@ export const PublicPoliciesView: React.FC<PublicPoliciesViewProps> = ({
     return policyCatalog.filter((p) => p.esfera === sphereFilter);
   }, [policyCatalog, sphereFilter]);
 
+  const getSphereStyle = (esfera: Exclude<SphereFilter, 'Todas'>) => {
+    switch (esfera) {
+      case 'Federal / Estadual':
+        return { borderTop: 'border-t-sky-500', accent: 'text-sky-400' };
+      case 'Municipal / Intersetorial':
+        return { borderTop: 'border-t-amber-400', accent: 'text-amber-400' };
+      case 'Sistema de Garantia':
+        return { borderTop: 'border-t-rose-500', accent: 'text-rose-400' };
+    }
+  };
+
   return (
     <div className="space-y-6">
-      <section className="bg-white border border-slate-200 rounded-lg p-6">
-        <h2 className="text-base font-semibold text-slate-900">
+      <section className="bg-slate-900 border border-slate-800 rounded-lg p-6">
+        <h2 className="text-base font-semibold text-slate-50">
           Protocolo da Escola para Acionamento de Políticas Públicas do Estado
         </h2>
-        <p className="mt-1 text-xs text-slate-500 max-w-3xl">
+        <p className="mt-1 text-xs text-slate-400 max-w-3xl">
           Mapeamento direto das variáveis sociais dos microdados do INEP (Distorção Idade-Série,
           Turno Noturno, INSE e Transporte Escolar) para os equipamentos públicos da rede de
           proteção.
         </p>
 
-        <div className="mt-5 pt-5 border-t border-slate-200 grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="mt-5 pt-5 border-t border-slate-800 grid grid-cols-1 md:grid-cols-3 gap-6">
           <div>
-            <p className="text-xs font-semibold text-slate-900">
+            <p className="text-xs font-semibold text-sky-400">
               01. Detecção Precoce e Escuta (0–48h)
             </p>
-            <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+            <p className="mt-1 text-xs text-slate-300 leading-relaxed">
               Identificar no painel Random Forest se a raiz do risco é pedagógica ou social (INSE,
               transporte, noturno, distorção) antes de aplicar medidas punitivas.
             </p>
           </div>
           <div>
-            <p className="text-xs font-semibold text-slate-900">
+            <p className="text-xs font-semibold text-amber-400">
               02. Encaminhamento à Rede Setorial (SUAS / SEDUC)
             </p>
-            <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+            <p className="mt-1 text-xs text-slate-300 leading-relaxed">
               Acionar CRAS (CadÚnico, Pé-de-Meia, Bolsa Família), Setor de Transporte (PNATE) ou
               programas estaduais de correção de fluxo e recomposição.
             </p>
           </div>
           <div>
-            <p className="text-xs font-semibold text-slate-900">
+            <p className="text-xs font-semibold text-emerald-400">
               03. Busca Ativa e Garantia de Direitos (ECA Art. 56)
             </p>
-            <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+            <p className="mt-1 text-xs text-slate-300 leading-relaxed">
               Registrar casos persistentes na Busca Ativa Escolar e protocolar FICAI no Conselho
               Tutelar após esgotados os recursos internos da escola.
             </p>
@@ -154,7 +165,7 @@ export const PublicPoliciesView: React.FC<PublicPoliciesViewProps> = ({
       </section>
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-1 p-1 bg-slate-200/70 rounded-md overflow-x-auto">
+        <div className="flex items-center gap-1 p-1 bg-slate-950 border border-slate-800 rounded-md overflow-x-auto">
           {(
             [
               'Todas',
@@ -169,17 +180,17 @@ export const PublicPoliciesView: React.FC<PublicPoliciesViewProps> = ({
               onClick={() => setSphereFilter(opt)}
               className={`px-3 py-1.5 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
                 sphereFilter === opt
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-slate-800 text-slate-50 font-semibold'
+                  : 'text-slate-400 hover:text-slate-200'
               }`}
             >
               {opt}
             </button>
           ))}
         </div>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-slate-400">
           Elegibilidade calculada sobre os{' '}
-          <span className="font-mono tabular-nums font-semibold text-slate-800">
+          <span className="font-mono tabular-nums font-semibold text-sky-400">
             {atRisk.length}
           </span>{' '}
           estudantes em risco médio ou alto.
@@ -187,81 +198,87 @@ export const PublicPoliciesView: React.FC<PublicPoliciesViewProps> = ({
       </div>
 
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {filteredPolicies.map((policy) => (
-          <article
-            key={policy.id}
-            className="bg-white border border-slate-200 rounded-lg p-6 flex flex-col justify-between"
-          >
-            <div>
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-xs text-slate-500">
-                    {policy.esfera} · {policy.orgao}
-                  </p>
-                  <h3 className="mt-1 text-base font-semibold text-slate-900">
-                    {policy.programa}
-                  </h3>
-                </div>
-                <div className="text-right shrink-0">
-                  <span className="text-xl font-mono tabular-nums font-semibold text-slate-900 block">
-                    {policy.matchedStudents.length}
-                  </span>
-                  <span className="text-[11px] text-slate-500">elegíveis</span>
-                </div>
-              </div>
-
-              <div className="mt-4 pt-4 border-t border-slate-200 space-y-3 text-xs">
-                <div>
-                  <span className="font-semibold text-slate-800">Variável INEP vinculada: </span>
-                  <span className="text-slate-600">{policy.fatorSocialRelacionado}</span>
-                </div>
-                <div>
-                  <span className="font-semibold text-slate-800">Gatilho na escola: </span>
-                  <span className="text-slate-600">{policy.gatilho}</span>
-                </div>
-                <div>
-                  <span className="font-semibold text-slate-800">Como a escola aciona: </span>
-                  <span className="text-slate-700 leading-relaxed">{policy.comoEscolaAciona}</span>
-                </div>
-                <div>
-                  <span className="font-semibold text-slate-800">Documentação base: </span>
-                  <span className="text-slate-600">{policy.documentos}</span>
-                </div>
-              </div>
-            </div>
-
-            {policy.matchedStudents.length > 0 ? (
-              <div className="mt-5 pt-4 border-t border-slate-200">
-                <p className="text-[11px] font-medium text-slate-500 mb-2">
-                  Estudantes prioritários (clique para abrir o plano de intervenção):
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {policy.matchedStudents.slice(0, 5).map((st) => (
-                    <button
-                      key={st.ID_Aluno}
-                      type="button"
-                      onClick={() => onInspectStudent(st.ID_Aluno)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-mono tabular-nums font-medium text-slate-800 bg-slate-100 hover:bg-slate-200 rounded transition-colors whitespace-nowrap"
-                    >
-                      <span>{st.ID_Aluno}</span>
-                      <span className="text-red-700">({st.riscoPct.toFixed(0)}%)</span>
-                      <ArrowRight className="w-3 h-3 text-slate-500" aria-hidden="true" />
-                    </button>
-                  ))}
-                  {policy.matchedStudents.length > 5 ? (
-                    <span className="text-xs text-slate-500 self-center">
-                      +{policy.matchedStudents.length - 5} outros
+        {filteredPolicies.map((policy) => {
+          const style = getSphereStyle(policy.esfera);
+          return (
+            <article
+              key={policy.id}
+              className={`bg-slate-900 border border-slate-800 border-t-2 ${style.borderTop} rounded-lg p-6 flex flex-col justify-between`}
+            >
+              <div>
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="text-xs text-slate-400">
+                      <span className={`font-semibold ${style.accent}`}>{policy.esfera}</span> ·{' '}
+                      {policy.orgao}
+                    </p>
+                    <h3 className="mt-1 text-base font-semibold text-slate-50">
+                      {policy.programa}
+                    </h3>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <span className="text-xl font-mono tabular-nums font-semibold text-slate-50 block">
+                      {policy.matchedStudents.length}
                     </span>
-                  ) : null}
+                    <span className="text-[11px] text-slate-400">elegíveis</span>
+                  </div>
+                </div>
+
+                <div className="mt-4 pt-4 border-t border-slate-800 space-y-3 text-xs">
+                  <div>
+                    <span className="font-semibold text-slate-200">Variável INEP vinculada: </span>
+                    <span className="text-slate-400">{policy.fatorSocialRelacionado}</span>
+                  </div>
+                  <div>
+                    <span className="font-semibold text-slate-200">Gatilho na escola: </span>
+                    <span className="text-slate-400">{policy.gatilho}</span>
+                  </div>
+                  <div>
+                    <span className="font-semibold text-slate-200">Como a escola aciona: </span>
+                    <span className="text-slate-300 leading-relaxed">
+                      {policy.comoEscolaAciona}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="font-semibold text-slate-200">Documentação base: </span>
+                    <span className="text-slate-400">{policy.documentos}</span>
+                  </div>
                 </div>
               </div>
-            ) : (
-              <div className="mt-5 pt-4 border-t border-slate-200 text-xs text-slate-500">
-                Nenhum estudante da base atual enquadrado neste gatilho.
-              </div>
-            )}
-          </article>
-        ))}
+
+              {policy.matchedStudents.length > 0 ? (
+                <div className="mt-5 pt-4 border-t border-slate-800">
+                  <p className="text-[11px] font-medium text-slate-400 mb-2">
+                    Estudantes prioritários (clique para abrir o plano de intervenção):
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {policy.matchedStudents.slice(0, 5).map((st) => (
+                      <button
+                        key={st.ID_Aluno}
+                        type="button"
+                        onClick={() => onInspectStudent(st.ID_Aluno)}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono tabular-nums font-medium text-sky-300 bg-slate-950 border border-slate-800 hover:border-sky-500/60 hover:bg-slate-800 rounded transition-colors whitespace-nowrap"
+                      >
+                        <span>{st.ID_Aluno}</span>
+                        <span className="text-rose-400">({st.riscoPct.toFixed(0)}%)</span>
+                        <ArrowRight className="w-3 h-3 text-slate-400" aria-hidden="true" />
+                      </button>
+                    ))}
+                    {policy.matchedStudents.length > 5 ? (
+                      <span className="text-xs text-slate-400 self-center">
+                        +{policy.matchedStudents.length - 5} outros
+                      </span>
+                    ) : null}
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-5 pt-4 border-t border-slate-800 text-xs text-slate-400">
+                  Nenhum estudante da base atual enquadrado neste gatilho.
+                </div>
+              )}
+            </article>
+          );
+        })}
       </section>
     </div>
   );

@@ -177,7 +177,7 @@ export const StudentEvaluatorView: React.FC<StudentEvaluatorViewProps> = ({
       Status_Evasao: liveEvaluation.probabilidadeRisco >= 0.5 ? 1 : 0,
     });
     setFeedbackMsg(
-      `Estudante ${idToSave} adicionado ao painel (${liveEvaluation.riscoPct.toFixed(
+      `Estudante ${idToSave} adicionado e reavaliado automaticamente pela IA (${liveEvaluation.riscoPct.toFixed(
         1
       )}% · ${liveEvaluation.nivelRisco}).`
     );
@@ -191,19 +191,19 @@ export const StudentEvaluatorView: React.FC<StudentEvaluatorViewProps> = ({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* Form */}
-      <section className="lg:col-span-6 bg-white border border-slate-200 rounded-lg p-6">
-        <div className="pb-4 border-b border-slate-200">
-          <h2 className="text-base font-semibold text-slate-900">
+      <section className="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-lg p-6">
+        <div className="pb-4 border-b border-slate-800">
+          <h2 className="text-base font-semibold text-slate-50">
             Simular ou Cadastrar Estudante (Variáveis INEP)
           </h2>
-          <p className="mt-1 text-xs text-slate-500">
-            A distorção idade-série é calculada automaticamente a partir da série e idade. O plano
-            de intervenção é ajustado em tempo real.
+          <p className="mt-1 text-xs text-slate-400">
+            A distorção idade-série é calculada automaticamente a partir da série e idade. Ao
+            adicionar o aluno, a IA atualiza os grupos de contexto e decisões automaticamente.
           </p>
         </div>
 
         <div className="mt-4">
-          <span className="text-xs font-medium text-slate-600 block mb-2">
+          <span className="text-xs font-medium text-slate-300 block mb-2">
             Cenários de simulação rápida
           </span>
           <div className="flex flex-wrap gap-2">
@@ -212,7 +212,7 @@ export const StudentEvaluatorView: React.FC<StudentEvaluatorViewProps> = ({
                 key={p.label}
                 type="button"
                 onClick={() => applyPreset(p)}
-                className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200/80 rounded-md transition-colors whitespace-nowrap"
+                className="px-3 py-1.5 text-xs font-medium text-slate-200 bg-slate-800 border border-slate-700 hover:bg-slate-700 rounded-md transition-colors whitespace-nowrap"
               >
                 {p.label}
               </button>
@@ -225,7 +225,7 @@ export const StudentEvaluatorView: React.FC<StudentEvaluatorViewProps> = ({
             <div>
               <label
                 htmlFor="student-id"
-                className="block text-xs font-medium text-slate-700 mb-1"
+                className="block text-xs font-medium text-slate-300 mb-1"
               >
                 ID (INEP)
               </label>
@@ -234,7 +234,7 @@ export const StudentEvaluatorView: React.FC<StudentEvaluatorViewProps> = ({
                 type="text"
                 value={studentId}
                 onChange={(e) => setStudentId(e.target.value)}
-                className="w-full px-3 py-1.5 text-sm font-mono bg-white border border-slate-200 rounded-md text-slate-900"
+                className="w-full px-3 py-1.5 text-sm font-mono bg-slate-950 border border-slate-700 rounded-md text-slate-100 focus:outline-none focus:border-sky-500"
                 required
               />
             </div>
@@ -242,7 +242,7 @@ export const StudentEvaluatorView: React.FC<StudentEvaluatorViewProps> = ({
             <div>
               <label
                 htmlFor="serie-select"
-                className="block text-xs font-medium text-slate-700 mb-1"
+                className="block text-xs font-medium text-slate-300 mb-1"
               >
                 Etapa / Série
               </label>
@@ -250,7 +250,7 @@ export const StudentEvaluatorView: React.FC<StudentEvaluatorViewProps> = ({
                 id="serie-select"
                 value={serie}
                 onChange={(e) => setSerie(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-md text-slate-900"
+                className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-700 rounded-md text-slate-100 focus:outline-none focus:border-sky-500"
               >
                 {Object.keys(SERIE_IDADE_IDEAL).map((s) => (
                   <option key={s} value={s}>
@@ -263,7 +263,7 @@ export const StudentEvaluatorView: React.FC<StudentEvaluatorViewProps> = ({
             <div>
               <label
                 htmlFor="idade-input"
-                className="block text-xs font-medium text-slate-700 mb-1"
+                className="block text-xs font-medium text-slate-300 mb-1"
               >
                 Idade (Distorção: {distorcaoCalculada}a)
               </label>
@@ -274,23 +274,23 @@ export const StudentEvaluatorView: React.FC<StudentEvaluatorViewProps> = ({
                 max={24}
                 value={idade}
                 onChange={(e) => setIdade(Math.max(13, parseInt(e.target.value || '15', 10)))}
-                className="w-full px-3 py-1.5 text-sm font-mono tabular-nums bg-white border border-slate-200 rounded-md text-slate-900"
+                className="w-full px-3 py-1.5 text-sm font-mono tabular-nums bg-slate-950 border border-slate-700 rounded-md text-slate-100 focus:outline-none focus:border-sky-500"
               />
             </div>
           </div>
 
           {/* Academic Controls */}
-          <div className="pt-3 border-t border-slate-200 space-y-4">
-            <h3 className="text-xs font-semibold text-slate-900">
+          <div className="pt-4 border-t border-slate-800 space-y-4">
+            <h3 className="text-xs font-semibold text-sky-400">
               01. Indicadores Acadêmicos e Frequência
             </h3>
 
             <div>
               <div className="flex items-center justify-between text-xs mb-1">
-                <label htmlFor="freq-range" className="font-medium text-slate-700">
+                <label htmlFor="freq-range" className="font-medium text-slate-300">
                   Frequência Escolar (%)
                 </label>
-                <span className="font-mono tabular-nums font-semibold text-slate-900">
+                <span className="font-mono tabular-nums font-semibold text-slate-50">
                   {freq.toFixed(1)}%
                 </span>
               </div>
@@ -302,16 +302,16 @@ export const StudentEvaluatorView: React.FC<StudentEvaluatorViewProps> = ({
                 step={0.5}
                 value={freq}
                 onChange={(e) => setFreq(parseFloat(e.target.value))}
-                className="w-full accent-slate-900"
+                className="w-full accent-sky-400"
               />
             </div>
 
             <div>
               <div className="flex items-center justify-between text-xs mb-1">
-                <label htmlFor="nota-range" className="font-medium text-slate-700">
+                <label htmlFor="nota-range" className="font-medium text-slate-300">
                   Média de Notas (0 a 10)
                 </label>
-                <span className="font-mono tabular-nums font-semibold text-slate-900">
+                <span className="font-mono tabular-nums font-semibold text-slate-50">
                   {nota.toFixed(1)}
                 </span>
               </div>
@@ -323,7 +323,7 @@ export const StudentEvaluatorView: React.FC<StudentEvaluatorViewProps> = ({
                 step={0.1}
                 value={nota}
                 onChange={(e) => setNota(parseFloat(e.target.value))}
-                className="w-full accent-slate-900"
+                className="w-full accent-sky-400"
               />
             </div>
 
@@ -331,7 +331,7 @@ export const StudentEvaluatorView: React.FC<StudentEvaluatorViewProps> = ({
               <div>
                 <label
                   htmlFor="faltas-input"
-                  className="block text-xs font-medium text-slate-700 mb-1"
+                  className="block text-xs font-medium text-slate-300 mb-1"
                 >
                   Faltas Consecutivas
                 </label>
@@ -342,14 +342,14 @@ export const StudentEvaluatorView: React.FC<StudentEvaluatorViewProps> = ({
                   max={30}
                   value={faltas}
                   onChange={(e) => setFaltas(Math.max(0, parseInt(e.target.value || '0', 10)))}
-                  className="w-full px-3 py-1.5 text-sm font-mono tabular-nums bg-white border border-slate-200 rounded-md text-slate-900"
+                  className="w-full px-3 py-1.5 text-sm font-mono tabular-nums bg-slate-950 border border-slate-700 rounded-md text-slate-100 focus:outline-none focus:border-sky-500"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="reprov-input"
-                  className="block text-xs font-medium text-slate-700 mb-1"
+                  className="block text-xs font-medium text-slate-300 mb-1"
                 >
                   Histórico de Reprovações
                 </label>
@@ -360,15 +360,15 @@ export const StudentEvaluatorView: React.FC<StudentEvaluatorViewProps> = ({
                   max={6}
                   value={reprov}
                   onChange={(e) => setReprov(Math.max(0, parseInt(e.target.value || '0', 10)))}
-                  className="w-full px-3 py-1.5 text-sm font-mono tabular-nums bg-white border border-slate-200 rounded-md text-slate-900"
+                  className="w-full px-3 py-1.5 text-sm font-mono tabular-nums bg-slate-950 border border-slate-700 rounded-md text-slate-100 focus:outline-none focus:border-sky-500"
                 />
               </div>
             </div>
           </div>
 
           {/* INEP Social Controls */}
-          <div className="pt-3 border-t border-slate-200 space-y-4">
-            <h3 className="text-xs font-semibold text-slate-900">
+          <div className="pt-4 border-t border-slate-800 space-y-4">
+            <h3 className="text-xs font-semibold text-amber-400">
               02. Variáveis Sociais Reais (Microdados INEP)
             </h3>
 
@@ -376,7 +376,7 @@ export const StudentEvaluatorView: React.FC<StudentEvaluatorViewProps> = ({
               <div>
                 <label
                   htmlFor="turno-select"
-                  className="block text-xs font-medium text-slate-700 mb-1"
+                  className="block text-xs font-medium text-slate-300 mb-1"
                 >
                   Turno da Matrícula
                 </label>
@@ -384,7 +384,7 @@ export const StudentEvaluatorView: React.FC<StudentEvaluatorViewProps> = ({
                   id="turno-select"
                   value={turnoNoturno}
                   onChange={(e) => setTurnoNoturno(Number(e.target.value) as 0 | 1)}
-                  className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-md text-slate-900"
+                  className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-700 rounded-md text-slate-100 focus:outline-none focus:border-sky-500"
                 >
                   <option value={0}>Diurno / Integral</option>
                   <option value={1}>Turno Noturno</option>
@@ -394,7 +394,7 @@ export const StudentEvaluatorView: React.FC<StudentEvaluatorViewProps> = ({
               <div>
                 <label
                   htmlFor="transp-select"
-                  className="block text-xs font-medium text-slate-700 mb-1"
+                  className="block text-xs font-medium text-slate-300 mb-1"
                 >
                   Transporte Escolar (PNATE)
                 </label>
@@ -402,7 +402,7 @@ export const StudentEvaluatorView: React.FC<StudentEvaluatorViewProps> = ({
                   id="transp-select"
                   value={transporte}
                   onChange={(e) => setTransporte(Number(e.target.value) as 0 | 1 | 2)}
-                  className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-md text-slate-900"
+                  className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-700 rounded-md text-slate-100 focus:outline-none focus:border-sky-500"
                 >
                   <option value={0}>{TRANSPORTE_DESCRICOES[0]}</option>
                   <option value={1}>{TRANSPORTE_DESCRICOES[1]}</option>
@@ -413,10 +413,10 @@ export const StudentEvaluatorView: React.FC<StudentEvaluatorViewProps> = ({
 
             <div>
               <div className="flex items-center justify-between text-xs mb-1">
-                <label htmlFor="inse-range" className="font-medium text-slate-700">
+                <label htmlFor="inse-range" className="font-medium text-slate-300">
                   Vulnerabilidade Social — INSE (1 = Muito Baixo · 7 = Muito Alto)
                 </label>
-                <span className="font-mono tabular-nums font-semibold text-slate-900">
+                <span className="font-mono tabular-nums font-semibold text-slate-50">
                   Nível {inse}
                 </span>
               </div>
@@ -428,16 +428,16 @@ export const StudentEvaluatorView: React.FC<StudentEvaluatorViewProps> = ({
                 step={1}
                 value={inse}
                 onChange={(e) => setInse(parseInt(e.target.value, 10))}
-                className="w-full accent-slate-900"
+                className="w-full accent-amber-400"
               />
-              <p className="mt-1 text-[11px] text-slate-500">{INSE_DESCRICOES[inse]}</p>
+              <p className="mt-1 text-[11px] text-slate-400">{INSE_DESCRICOES[inse]}</p>
             </div>
           </div>
 
           <div className="pt-2">
             <button
               type="submit"
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-slate-900 rounded-md hover:bg-slate-800 transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-950 bg-sky-500 rounded-md hover:bg-sky-400 transition-colors whitespace-nowrap"
             >
               <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
               Adicionar ao Painel de Risco
@@ -445,32 +445,32 @@ export const StudentEvaluatorView: React.FC<StudentEvaluatorViewProps> = ({
           </div>
 
           {feedbackMsg ? (
-            <p className="text-xs text-emerald-700 font-medium">{feedbackMsg}</p>
+            <p className="text-xs text-emerald-400 font-medium">{feedbackMsg}</p>
           ) : null}
         </form>
       </section>
 
       {/* Live Output */}
-      <section className="lg:col-span-6 bg-white border border-slate-200 rounded-lg p-6">
-        <div className="pb-4 border-b border-slate-200">
-          <p className="text-xs text-slate-500">
+      <section className="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-lg p-6">
+        <div className="pb-4 border-b border-slate-800">
+          <p className="text-xs text-slate-400">
             {liveEvaluation.ID_Aluno} · {liveEvaluation.Serie_Etapa} · Distorção{' '}
             {liveEvaluation.Distorcao_Idade_Serie} ano(s) · Origem{' '}
             {liveEvaluation.categoriaFatorCritico}
           </p>
-          <h2 className="mt-1 text-xl font-semibold text-slate-900">
+          <h2 className="mt-1 text-xl font-semibold text-slate-50">
             <span
               className={
                 liveEvaluation.nivelRisco === 'Alto Risco'
-                  ? 'text-red-700'
+                  ? 'text-rose-400'
                   : liveEvaluation.nivelRisco === 'Risco Médio'
-                  ? 'text-amber-700'
-                  : 'text-emerald-700'
+                  ? 'text-amber-400'
+                  : 'text-emerald-400'
               }
             >
               {liveEvaluation.nivelRisco}
             </span>
-            <span className="text-slate-400 font-normal mx-2">·</span>
+            <span className="text-slate-600 font-normal mx-2">·</span>
             <span className="font-mono tabular-nums">
               {liveEvaluation.riscoPct.toFixed(1)}% de probabilidade
             </span>
@@ -480,10 +480,10 @@ export const StudentEvaluatorView: React.FC<StudentEvaluatorViewProps> = ({
         {/* Personalized Intervention Plan */}
         <div className="mt-5">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-slate-900">
+            <h3 className="text-sm font-semibold text-slate-50">
               Plano de Intervenção Preventiva Personalizado
             </h3>
-            <span className="text-[11px] font-mono text-slate-600">
+            <span className="text-[11px] font-mono text-slate-400">
               {liveEvaluation.planoIntervencao.prazo}
             </span>
           </div>
@@ -491,38 +491,45 @@ export const StudentEvaluatorView: React.FC<StudentEvaluatorViewProps> = ({
           <div
             className={`mt-2.5 p-4 rounded-md border text-xs space-y-2.5 leading-relaxed ${
               liveEvaluation.nivelRisco === 'Alto Risco'
-                ? 'bg-red-50/50 border-red-200 text-slate-900'
+                ? 'bg-rose-950/35 border-rose-900/70 text-slate-200'
                 : liveEvaluation.nivelRisco === 'Risco Médio'
-                ? 'bg-amber-50/50 border-amber-200 text-slate-900'
-                : 'bg-emerald-50/50 border-emerald-200 text-slate-900'
+                ? 'bg-amber-950/30 border-amber-900/70 text-slate-200'
+                : 'bg-emerald-950/30 border-emerald-900/70 text-slate-200'
             }`}
           >
             <div>
-              <span className="font-semibold">Motivo Principal: </span>
-              <span>
+              <span className="font-semibold text-slate-50">Motivo Principal: </span>
+              <span className="text-slate-300">
                 {liveEvaluation.motivoPrincipal} ({liveEvaluation.categoriaFatorCritico})
               </span>
             </div>
             <div>
-              <span className="font-semibold">Objetivo: </span>
-              <span>{liveEvaluation.planoIntervencao.objetivo}</span>
+              <span className="font-semibold text-slate-50">Objetivo: </span>
+              <span className="text-slate-300">{liveEvaluation.planoIntervencao.objetivo}</span>
             </div>
             <div>
-              <span className="font-semibold">Ação Pedagógica: </span>
-              <span>{liveEvaluation.planoIntervencao.acaoPedagogica}</span>
+              <span className="font-semibold text-slate-50">Ação Pedagógica: </span>
+              <span className="text-slate-300">
+                {liveEvaluation.planoIntervencao.acaoPedagogica}
+              </span>
             </div>
             <div>
-              <span className="font-semibold">Articulação Social / Estado: </span>
-              <span>{liveEvaluation.planoIntervencao.articulacaoSocial}</span>
+              <span className="font-semibold text-slate-50">Articulação Social / Estado: </span>
+              <span className="text-slate-300">
+                {liveEvaluation.planoIntervencao.articulacaoSocial}
+              </span>
             </div>
-            <div className="pt-2 border-t border-slate-200/80 text-[11px] text-slate-600">
-              Responsável: <strong>{liveEvaluation.planoIntervencao.responsavel}</strong>
+            <div className="pt-2 border-t border-slate-800/80 text-[11px] text-slate-400">
+              Responsável:{' '}
+              <strong className="text-slate-200">
+                {liveEvaluation.planoIntervencao.responsavel}
+              </strong>
             </div>
           </div>
         </div>
 
-        <div className="mt-6 pt-5 border-t border-slate-200">
-          <h3 className="text-sm font-semibold text-slate-900">
+        <div className="mt-6 pt-5 border-t border-slate-800">
+          <h3 className="text-sm font-semibold text-slate-50">
             Peso Local das Variáveis (Acadêmicas + Sociais INEP)
           </h3>
           <div className="mt-4 space-y-2.5">
@@ -532,7 +539,7 @@ export const StudentEvaluatorView: React.FC<StudentEvaluatorViewProps> = ({
               return (
                 <div key={item.key} className="space-y-1">
                   <div className="flex items-center justify-between text-xs gap-2">
-                    <span className="text-slate-700 font-medium truncate">
+                    <span className="text-slate-200 font-medium truncate">
                       {item.label}{' '}
                       <span className="text-[11px] text-slate-400 font-normal">
                         ({item.category})
@@ -540,17 +547,17 @@ export const StudentEvaluatorView: React.FC<StudentEvaluatorViewProps> = ({
                     </span>
                     <span
                       className={`font-mono tabular-nums font-medium shrink-0 ${
-                        isPos ? 'text-red-700' : 'text-emerald-700'
+                        isPos ? 'text-rose-400' : 'text-emerald-400'
                       }`}
                     >
                       {isPos ? '+' : ''}
                       {item.value.toFixed(1)} pp
                     </span>
                   </div>
-                  <div className="w-full h-1.5 bg-slate-100 rounded-sm overflow-hidden">
+                  <div className="w-full h-1.5 bg-slate-950 rounded-sm overflow-hidden">
                     <div
                       className={`h-full transition-all duration-150 ${
-                        isPos ? 'bg-red-500' : 'bg-emerald-500'
+                        isPos ? 'bg-rose-500' : 'bg-emerald-500'
                       }`}
                       style={{ width: `${Math.max(3, widthPct)}%` }}
                     />

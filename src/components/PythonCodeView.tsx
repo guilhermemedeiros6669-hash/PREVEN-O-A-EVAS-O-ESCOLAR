@@ -41,16 +41,16 @@ export const PythonCodeView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Colab & ngrok Instructions */}
-      <section className="bg-white border border-slate-200 rounded-lg p-6">
-        <div className="pb-4 border-b border-slate-200">
-          <h2 className="text-base font-semibold text-slate-900">
+      <section className="bg-slate-900 border border-slate-800 rounded-lg p-6">
+        <div className="pb-4 border-b border-slate-800">
+          <h2 className="text-base font-semibold text-slate-50">
             Publicação com URL Pública via ngrok (Colab ou Local)
           </h2>
-          <p className="mt-1 text-xs text-slate-500">
-            O launcher <span className="font-mono">run_ngrok.py</span> substitui o acesso via{' '}
-            <span className="font-mono">localhost</span>, abrindo o Streamlit em{' '}
-            <span className="font-mono">0.0.0.0:8501</span> e gerando uma URL HTTPS pública pelo
-            ngrok.
+          <p className="mt-1 text-xs text-slate-400">
+            O launcher <span className="font-mono text-sky-300">run_ngrok.py</span> substitui o
+            acesso via <span className="font-mono text-slate-300">localhost</span>, abrindo o
+            Streamlit em <span className="font-mono text-sky-300">0.0.0.0:8501</span> e gerando uma
+            URL HTTPS pública pelo ngrok.
           </p>
         </div>
 
@@ -77,20 +77,20 @@ export const PythonCodeView: React.FC = () => {
           ].map((step) => (
             <div
               key={step.key}
-              className="border border-slate-200 rounded-md p-4 bg-slate-50 flex flex-col justify-between gap-3"
+              className="border border-slate-800 rounded-md p-4 bg-slate-950/75 flex flex-col justify-between gap-3"
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-xs font-semibold text-slate-900">{step.title}</h3>
+                  <h3 className="text-xs font-semibold text-sky-400">{step.title}</h3>
                   <button
                     type="button"
                     onClick={() => handleCopy(step.key, step.code)}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap"
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 hover:text-slate-100 whitespace-nowrap transition-colors"
                   >
                     {copiedKey === step.key ? (
                       <>
-                        <Check className="w-3 h-3 text-emerald-600" aria-hidden="true" />
-                        Copiado
+                        <Check className="w-3 h-3 text-emerald-400" aria-hidden="true" />
+                        <span className="text-emerald-400">Copiado</span>
                       </>
                     ) : (
                       <>
@@ -100,9 +100,9 @@ export const PythonCodeView: React.FC = () => {
                     )}
                   </button>
                 </div>
-                <p className="mt-1 text-xs text-slate-600">{step.desc}</p>
+                <p className="mt-1 text-xs text-slate-300">{step.desc}</p>
               </div>
-              <pre className="p-3 bg-slate-900 text-slate-100 rounded text-[11px] font-mono overflow-x-auto leading-relaxed">
+              <pre className="p-3 bg-slate-950 border border-slate-800 text-slate-200 rounded text-[11px] font-mono overflow-x-auto leading-relaxed">
                 <code>{step.code}</code>
               </pre>
             </div>
@@ -111,9 +111,9 @@ export const PythonCodeView: React.FC = () => {
       </section>
 
       {/* Modular Code Browser */}
-      <section className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-md overflow-x-auto">
+      <section className="bg-slate-900 border border-slate-800 rounded-lg overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-1 p-1 bg-slate-950 border border-slate-800 rounded-md overflow-x-auto">
             {PYTHON_MODULES.map((mod) => (
               <button
                 key={mod.id}
@@ -121,8 +121,8 @@ export const PythonCodeView: React.FC = () => {
                 onClick={() => setActiveModuleId(mod.id)}
                 className={`px-3 py-1.5 text-xs font-mono font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
                   activeModule.id === mod.id
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-slate-800 text-sky-300 font-semibold'
+                    : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
                 {mod.filename}
@@ -134,12 +134,12 @@ export const PythonCodeView: React.FC = () => {
             <button
               type="button"
               onClick={() => handleCopy(activeModule.id, activeModule.content)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-md hover:bg-slate-50 transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-100 bg-slate-800 border border-slate-700 rounded-md hover:bg-slate-700 transition-colors whitespace-nowrap"
             >
               {copiedKey === activeModule.id ? (
                 <>
-                  <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
-                  Copiado
+                  <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+                  <span className="text-emerald-400">Copiado</span>
                 </>
               ) : (
                 <>
@@ -151,7 +151,7 @@ export const PythonCodeView: React.FC = () => {
             <button
               type="button"
               onClick={() => handleDownloadFile(activeModule.filename, activeModule.content)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-slate-900 rounded-md hover:bg-slate-800 transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-950 bg-sky-500 rounded-md hover:bg-sky-400 transition-colors whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5" aria-hidden="true" />
               Baixar .py
@@ -159,7 +159,7 @@ export const PythonCodeView: React.FC = () => {
           </div>
         </div>
 
-        <div className="px-6 py-3 bg-slate-50 border-b border-slate-200 text-xs text-slate-600">
+        <div className="px-6 py-3 bg-slate-950/75 border-b border-slate-800 text-xs text-slate-300">
           {activeModule.role}
         </div>
 

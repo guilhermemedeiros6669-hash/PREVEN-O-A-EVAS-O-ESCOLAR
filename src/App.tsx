@@ -413,11 +413,11 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen flex bg-slate-50 text-slate-900">
+    <div className="min-h-screen flex bg-slate-950 text-slate-100">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col w-64 shrink-0 border-r border-slate-200 bg-white">
-        <div className="h-16 px-6 flex items-center border-b border-slate-200">
-          <span className="text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
+      <aside className="hidden lg:flex lg:flex-col w-64 shrink-0 border-r border-slate-800 bg-slate-900">
+        <div className="h-16 px-6 flex items-center border-b border-slate-800">
+          <span className="text-base font-bold tracking-tight text-slate-50 whitespace-nowrap shrink-0">
             Sentinela Escolar
           </span>
         </div>
@@ -433,8 +433,8 @@ export function App() {
                 onClick={() => navigateTo(item.id)}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                   isActive
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    ? 'bg-sky-500 text-slate-950 font-semibold'
+                    : 'text-slate-400 hover:bg-slate-800/80 hover:text-slate-100'
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -444,8 +444,8 @@ export function App() {
           })}
         </nav>
 
-        <div className="p-4 border-t border-slate-200 text-[11px] text-slate-500 leading-relaxed">
-          Automação IA · Grupos por contextos iguais (tamanho variável conforme a necessidade real).
+        <div className="p-4 border-t border-slate-800 text-[11px] text-slate-400 leading-relaxed">
+          Automação IA · Contextos iguais (INEP + Random Forest).
         </div>
       </aside>
 
@@ -453,19 +453,19 @@ export function App() {
       {mobileMenuOpen ? (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-slate-900/40"
+            className="fixed inset-0 bg-slate-950/75"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="relative z-10 w-64 max-w-[80vw] bg-white border-r border-slate-200 flex flex-col">
-            <div className="h-16 px-5 flex items-center justify-between border-b border-slate-200">
-              <span className="text-base font-bold tracking-tight text-slate-900 whitespace-nowrap">
+          <aside className="relative z-10 w-64 max-w-[80vw] bg-slate-900 border-r border-slate-800 flex flex-col">
+            <div className="h-16 px-5 flex items-center justify-between border-b border-slate-800">
+              <span className="text-base font-bold tracking-tight text-slate-50 whitespace-nowrap">
                 Sentinela Escolar
               </span>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Fechar menu"
-                className="p-2 text-slate-500 hover:text-slate-900"
+                className="p-2 text-slate-400 hover:text-slate-100"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -481,8 +481,8 @@ export function App() {
                     onClick={() => navigateTo(item.id)}
                     className={`w-full flex items-center gap-3 px-3 py-2.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                       isActive
-                        ? 'bg-slate-900 text-white'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                        ? 'bg-sky-500 text-slate-950 font-semibold'
+                        : 'text-slate-400 hover:bg-slate-800/80 hover:text-slate-100'
                     }`}
                   >
                     <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -498,24 +498,24 @@ export function App() {
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Header */}
-        <header className="h-16 px-4 sm:px-6 border-b border-slate-200 bg-white flex items-center justify-between gap-8">
+        <header className="h-16 px-4 sm:px-6 border-b border-slate-800 bg-slate-900/90 flex items-center justify-between gap-8">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Abrir menu"
-              className="lg:hidden p-2 -ml-2 text-slate-600 hover:text-slate-900"
+              className="lg:hidden p-2 -ml-2 text-slate-400 hover:text-slate-100"
             >
               <Menu className="w-5 h-5" />
             </button>
             <div className="flex items-center gap-2 text-xs sm:text-sm min-w-0">
-              <span className="text-slate-500 whitespace-nowrap hidden sm:inline">
+              <span className="text-slate-400 whitespace-nowrap hidden sm:inline">
                 Coordenação Pedagógica
               </span>
-              <span className="text-slate-400 hidden sm:inline" aria-hidden="true">
+              <span className="text-slate-600 hidden sm:inline" aria-hidden="true">
                 /
               </span>
-              <h1 className="font-semibold text-slate-900 truncate">
+              <h1 className="font-semibold text-slate-100 truncate">
                 {TAB_TITLES[activeTab]}
               </h1>
             </div>
@@ -526,7 +526,7 @@ export function App() {
               <button
                 type="button"
                 onClick={() => navigateTo('groups')}
-                className="px-4 py-2 text-xs font-medium text-slate-900 bg-white border border-slate-200 rounded-md hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+                className="px-4 py-2 text-xs font-medium text-slate-100 bg-slate-800 border border-slate-700 rounded-md hover:bg-slate-700 transition-colors whitespace-nowrap shrink-0"
               >
                 Voltar aos Grupos
               </button>
@@ -534,7 +534,7 @@ export function App() {
               <button
                 type="button"
                 onClick={() => navigateTo('evaluate')}
-                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-slate-900 rounded-md hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-950 bg-sky-500 rounded-md hover:bg-sky-400 transition-colors whitespace-nowrap shrink-0"
               >
                 <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
                 Avaliar Novo Aluno
